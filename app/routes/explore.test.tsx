@@ -15,8 +15,8 @@ describe('Explore', () => {
     for (const text of [
       'Canadian light-duty vehicles, 1995–2026',
       '29,215',
-      '1995–26',
-      '32 years',
+      '1995–2026',
+      'Mean fuel (L/100 km)',
       '274.2',
       'range 94–633',
       '12.04',

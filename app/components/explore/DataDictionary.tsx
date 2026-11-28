@@ -6,7 +6,7 @@ export function DataDictionary() {
     <section className="flex flex-col gap-space-md">
       <div>
         <span className="eyebrow">Methodology</span>
-        <h2 className="font-headline-sm text-headline-sm">Data dictionary &amp; feature rationale</h2>
+        <h2 className="font-headline-lg text-headline-lg">Data dictionary &amp; feature rationale</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
         <div className="card">

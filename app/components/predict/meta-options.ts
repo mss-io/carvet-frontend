@@ -1,4 +1,5 @@
 import type { ApiMeta, Stats, VehicleVariant } from '../../lib/types'
+import { transLabel } from '../../lib/vehicle-labels'
 
 export interface OptionItem {
   value: string
@@ -17,9 +18,15 @@ export interface FormOptions {
   fuelLabels: Record<string, string>
   lowDataMakes: Set<string>
   accuracySummary: string | null
+  typicalRmse: number
 }
 
 const KNOWN_CYLINDERS = [2, 3, 4, 5, 6, 8, 10, 12, 16]
+
+function formatTransOption(code: string): string {
+  const readable = transLabel(code)
+  return readable && readable !== code ? `${readable} (${code})` : code
+}
 
 function toOptionItems(values: string[], lowData: string[], formatLabel?: (v: string) => string): OptionItem[] {
   const lowSet = new Set(lowData)
@@ -45,7 +52,7 @@ export function buildFormOptions(meta: ApiMeta | null, fallback: Stats): FormOpt
       cylinders: fallback.domains.cylinders.slice(),
       makes: toOptionItems(fallback.domains.makes, []),
       classes: toOptionItems(fallback.domains.classes, []),
-      transmissions: toOptionItems(fallback.domains.transmissions, []),
+      transmissions: toOptionItems(fallback.domains.transmissions, [], formatTransOption),
       fuels: fallback.domains.fuels.map((f) => ({
         value: f.code,
         label: `${f.label} (${f.code})`,
@@ -54,6 +61,7 @@ export function buildFormOptions(meta: ApiMeta | null, fallback: Stats): FormOpt
       fuelLabels,
       lowDataMakes: new Set(),
       accuracySummary: null,
+      typicalRmse: 0.631,
     }
   }
 
@@ -69,7 +77,7 @@ export function buildFormOptions(meta: ApiMeta | null, fallback: Stats): FormOpt
     cylinders: cylinders.length ? cylinders : [cylMin],
     makes: toOptionItems(f.make.values, f.make.low_data),
     classes: toOptionItems(f.vehicle_class.values, f.vehicle_class.low_data),
-    transmissions: toOptionItems(f.transmission.values, f.transmission.low_data),
+    transmissions: toOptionItems(f.transmission.values, f.transmission.low_data, formatTransOption),
     fuels: toOptionItems(f.fuel_type.values, f.fuel_type.low_data, (code) => {
       const name = fuelLabels[code]
       return name ? `${name} (${code})` : code
@@ -77,6 +85,7 @@ export function buildFormOptions(meta: ApiMeta | null, fallback: Stats): FormOpt
     fuelLabels,
     lowDataMakes: new Set(f.make.low_data),
     accuracySummary: meta.accuracy.summary || null,
+    typicalRmse: meta.accuracy.typical_rmse || 0.631,
   }
 }
 
@@ -87,7 +96,7 @@ export function formatVariantLabel(
 ): string {
   const fuelName = fuelLabels[v.fuel]
   const fuelText = fuelName ? `${fuelName} (${v.fuel})` : v.fuel
-  const parts = [`${v.engine.toFixed(1)} L`, `${v.cyl} cyl`, v.trans, fuelText]
+  const parts = [`${v.engine.toFixed(1)} L`, `${v.cyl} cyl`, formatTransOption(v.trans), fuelText]
   if (includeClass) parts.unshift(v.cls)
   return parts.join(' · ')
 }

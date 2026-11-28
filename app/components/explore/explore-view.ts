@@ -18,11 +18,11 @@ export const EXPLORE_FUEL_LABELS: Record<string, string> = {
   N: 'Natural Gas',
 }
 
-// Chart series colours, verbatim from explore-filters.js.
+// Chart series colours: keep brand green out of neutral data series.
 export const COLORS = {
   blue: '#2563eb',
   teal: '#0f766e',
-  orange: '#2e7d32',
+  orange: '#d97706',
   purple: '#1654da',
   slate: '#64748b',
   red: '#dc2626',
@@ -40,6 +40,7 @@ export interface Filters {
 export interface Kpis {
   records: string
   years: string
+  yearsRange: string
   makes: string
   classes: string
   co2: string
@@ -111,7 +112,8 @@ export function staticKpis(stats: Stats): Kpis {
   const k = stats.kpis
   return {
     records: fmt(k.records),
-    years: `${k.years.min}–${String(k.years.max).slice(2)}`,
+    years: fmt(k.years.count),
+    yearsRange: `${k.years.min}–${k.years.max}`,
     makes: fmt(k.makes),
     classes: fmt(k.classes),
     co2: fmt(k.co2.mean, 1),
@@ -123,13 +125,18 @@ export function staticKpis(stats: Stats): Kpis {
 
 export function rowKpis(rows: CsvRow[]): Kpis {
   const unique = (key: keyof CsvRow) => new Set(rows.map((r) => r[key]).filter((v) => v !== null && v !== '')).size
+  const yearVals = rows.map((r) => r['Model year']).filter((v): v is number => v !== null)
   const co2 = rows.map((r) => r[CO2]).filter((v): v is number => v !== null)
   const fuel = rows.map((r) => r[FUEL]).filter((v): v is number => v !== null)
   const min = (vs: number[]) => vs.reduce((a, b) => Math.min(a, b))
   const max = (vs: number[]) => vs.reduce((a, b) => Math.max(a, b))
+  const minYear = yearVals.length ? min(yearVals) : null
+  const maxYear = yearVals.length ? max(yearVals) : null
   return {
     records: count(rows.length),
     years: count(unique('Model year')),
+    yearsRange:
+      minYear === null || maxYear === null ? '' : minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`,
     makes: count(unique('Make')),
     classes: count(unique('Vehicle class')),
     co2: fmtMax(mean(co2), 1),
@@ -222,13 +229,13 @@ function scatterChart(sampled: XY[], color: string, xTitle: string): ChartSpec {
   })
 }
 
-// The mockup passed xTitle/yTitle inside `options` for the histograms, where chart() never
-// read them, so those axes render without titles. They are omitted here to the same effect.
-function histChart(values: (number | null)[], color: string): ChartSpec {
+function histChart(values: (number | null)[], color: string, xTitle: string): ChartSpec {
   const h = histogram(values)
   return chartConfig({
     type: 'bar',
     data: { labels: h.labels, datasets: [{ label: 'Vehicles', data: h.counts, backgroundColor: color }] },
+    xTitle,
+    yTitle: 'Number of vehicles',
     options: { plugins: { legend: { display: false } } },
   })
 }
@@ -277,7 +284,7 @@ function renderOverview(rows: CsvRow[]): Partial<Record<ChartKey, CardView>> {
   const classChart = chartConfig({
     type: 'bar',
     data: {
-      labels: classPairs.map((x) => x.name),
+      labels: classPairs.map((x) => `${x.name} (${Math.round(x.value)} g/km)`),
       datasets: [{ label: 'Mean CO₂ (g/km)', data: classPairs.map((x) => x.value), backgroundColor: COLORS.blue }],
     },
     options: {
@@ -293,25 +300,38 @@ function renderOverview(rows: CsvRow[]): Partial<Record<ChartKey, CardView>> {
   })
 
   const fuels = by(rows, 'Fuel type') as Map<string, CsvRow[]>
-  const fuelKeys = [...fuels.keys()].sort((a, b) => fuelName(a).localeCompare(fuelName(b)))
+  const fuelPairs = [...fuels.keys()]
+    .map((f) => ({
+      code: f,
+      name: fuelName(f),
+      n: fuels.get(f)!.length,
+      co2: averageFor(fuels.get(f)!, CO2),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
   const fuelChart = chartConfig({
     type: 'bar',
     data: {
-      labels: fuelKeys.map((f) => `${f} – ${fuelName(f)}`),
+      labels: fuelPairs.map((f) => `${f.code} – ${f.name} (n=${count(f.n)})`),
       datasets: [
-        { label: 'Record count', data: fuelKeys.map((f) => fuels.get(f)!.length), backgroundColor: COLORS.slate, yAxisID: 'y' },
         {
           label: 'Mean CO₂ (g/km)',
-          data: fuelKeys.map((f) => averageFor(fuels.get(f)!, CO2)),
-          backgroundColor: COLORS.orange,
-          yAxisID: 'y1',
+          data: fuelPairs.map((f) => f.co2),
+          backgroundColor: COLORS.teal,
         },
       ],
     },
     options: {
+      indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            afterLabel: (ctx: TooltipItem<'bar'>) => `Records: ${count(fuelPairs[ctx.dataIndex].n)}`,
+          },
+        },
+      },
       scales: {
-        y: { position: 'left', title: { display: true, text: 'Record count' } },
-        y1: { position: 'right', title: { display: true, text: 'Mean CO₂ (g/km)' }, grid: { drawOnChartArea: false } },
+        x: { beginAtZero: true, title: { display: true, text: 'Mean CO₂ (g/km)' } },
       },
     },
   })
@@ -323,22 +343,22 @@ function renderOverview(rows: CsvRow[]): Partial<Record<ChartKey, CardView>> {
       eyebrow: 'Primary target',
       title: 'CO₂ emissions distribution',
       stats: `Mean ${fmtMax(averageFor(rows, CO2), 1)} g/km · ${validCo2} valid records`,
-      chart: histChart(rows.map((row) => row[CO2]), COLORS.blue),
+      chart: histChart(rows.map((row) => row[CO2]), COLORS.blue, 'CO₂ emissions (g/km)'),
     },
     fuelHist: {
       eyebrow: 'Secondary target',
       title: 'Fuel consumption distribution',
       stats: `Mean ${fmtMax(averageFor(rows, FUEL), 2)} L/100 km · ${count(validCount(rows, FUEL))} valid records`,
-      chart: histChart(rows.map((row) => row[FUEL]), COLORS.teal),
+      chart: histChart(rows.map((row) => row[FUEL]), COLORS.teal, 'Combined fuel (L/100 km)'),
     },
     trend: {
       eyebrow: 'Trend over time',
       title: 'Mean CO₂ emissions and engine size by model year',
-      note: `Yearly means are calculated from the currently included records. Valid CO₂ values: ${validCo2}; valid engine-size values: ${count(validCount(rows, ENGINE))}.`,
+      note: `Axes are scaled to highlight year-to-year changes (not zero-based). Valid CO₂ values: ${validCo2}; valid engine-size values: ${count(validCount(rows, ENGINE))}.`,
       chart: trend,
     },
     class: { eyebrow: 'By vehicle class', title: 'Mean CO₂ emissions by vehicle class', chart: classChart },
-    fuel: { eyebrow: 'By fuel type', title: 'Record count and mean CO₂ by fuel', chart: fuelChart },
+    fuel: { eyebrow: 'By fuel type', title: 'Mean CO₂ and record count by fuel', chart: fuelChart },
     scatter: {
       eyebrow: 'Engine size vs. emissions',
       title: 'Engine size vs. CO₂ emissions',

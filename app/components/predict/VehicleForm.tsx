@@ -187,27 +187,26 @@ export function VehicleForm({
             <FieldErrorBlock id="errEngine" field="engine" error={fieldErrors.engine} onApplyHint={onApplyHint} />
           </div>
 
-          <fieldset className="flex flex-col gap-1.5" aria-describedby={fieldErrors.cyl ? 'errCyl' : undefined}>
-            <legend className="font-label-md text-label-md mb-1.5">Cylinders</legend>
-            <div id="fCyl" className="flex flex-wrap gap-1">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="fCyl" className="font-label-md text-label-md">
+              Cylinders
+            </label>
+            <select
+              id="fCyl"
+              className={`field font-code ${fieldErrors.cyl ? 'border-error' : ''}`}
+              aria-invalid={fieldErrors.cyl ? true : undefined}
+              aria-describedby={fieldErrors.cyl ? 'errCyl' : undefined}
+              value={values.cyl}
+              onChange={(e) => onChange({ cyl: Number(e.target.value) })}
+            >
               {options.cylinders.map((c) => (
-                <label key={c} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="cyl"
-                    value={c}
-                    className="peer sr-only"
-                    checked={values.cyl === c}
-                    onChange={() => onChange({ cyl: c })}
-                  />
-                  <span className="inline-flex w-10 h-10 items-center justify-center rounded-lg border border-slate-200 font-code text-code peer-checked:bg-primary-container peer-checked:text-on-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary">
-                    {c}
-                  </span>
-                </label>
+                <option key={c} value={c}>
+                  {`${c} cylinders`}
+                </option>
               ))}
-            </div>
+            </select>
             <FieldErrorBlock id="errCyl" field="cyl" error={fieldErrors.cyl} onApplyHint={onApplyHint} />
-          </fieldset>
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">

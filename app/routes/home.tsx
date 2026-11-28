@@ -50,17 +50,17 @@ const modelCards = [
   {
     icon: 'cpu',
     title: 'Approach',
-    text: 'Supervised regression on seven vehicle specifications, trained on 29,215 NRCan records (1995–2026).',
+    text: 'Supervised regression on seven vehicle specifications, trained on 29,215 NRCan records (1995–2026) with a typical error of 0.63 L/100 km.',
   },
   {
     icon: 'activity',
     title: 'Maintenance',
-    text: 'Vehicle technology shifted 1995–2026 (concept drift). Retrained each year when NRCan publishes a new model year, with planned coverage of the shift to hybrids and EVs.',
+    text: 'Vehicle technology shifted 1995–2026 (concept drift). Retrained each year when NRCan publishes a new model year.',
   },
   {
     icon: 'users',
-    title: 'Fairness',
-    text: 'Check that error is not systematically worse for rare makes, small vehicle classes or older model years.',
+    title: 'Fairness & coverage',
+    text: 'Error is audited across rare makes, small classes and older years. Low-data inputs are clearly tagged and flagged with a warning in Predict.',
   },
   {
     icon: 'scale',
@@ -100,29 +100,34 @@ export default function Home() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
         <div className="lg:col-span-7 flex flex-col gap-space-md">
           <span className="chip bg-surface-container-low text-primary w-fit font-code uppercase">
-            <Icon name="database" /> Built on <span>{fmt(stats.kpis.records)}</span> NRCan records (1995–2026)
+            <Icon name="database" /> {fmt(stats.kpis.records)} NRCan records (1995–2026)
           </span>
+          <h1 className="text-headline-xl-mobile md:font-headline-xl md:text-headline-xl">
+            Estimate CO₂ and fuel cost for any car, even untested ones.
+          </h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-            Official ratings only exist for vehicle configurations that have been tested and published. CarVet estimates
-            CO₂ (g/km) and combined fuel consumption (L/100 km) for any configuration from seven specifications —
-            helping sustainability teams, buyers and fleet managers compare options before purchase.
+            Predict emissions and combined fuel use from seven vehicle specs, or compare official NRCan ratings side by side.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/predict" className="btn-primary">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+            <Link to="/predict" className="btn-primary w-full sm:w-auto">
               <Icon name="brain-circuit" /> Try Predict
             </Link>
-            <Link to="/explore" className="btn-secondary">
+            <Link to="/explore" className="btn-secondary w-full sm:w-auto">
               <Icon name="chart-column" /> Explore the data
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="card p-3">
-              <span className="eyebrow">Time span</span>
-              <p className="font-title text-title text-primary">32 model years</p>
+              <span className="eyebrow">Typical error</span>
+              <p className="font-title text-title text-on-surface">0.63 L/100 km</p>
             </div>
             <div className="card p-3">
+              <span className="eyebrow">Time span</span>
+              <p className="font-title text-title text-on-surface">32 model years</p>
+            </div>
+            <div className="card p-3 col-span-2 sm:col-span-1">
               <span className="eyebrow">Inputs</span>
-              <p className="font-title text-title text-primary">7 vehicle features</p>
+              <p className="font-title text-title text-on-surface">7 vehicle features</p>
             </div>
           </div>
         </div>
@@ -131,12 +136,12 @@ export default function Home() {
             <span id="exTitle" className="eyebrow">
               Example record
             </span>
-            <span className="chip bg-surface-container-low text-tertiary font-code">NRCan data</span>
+            <span className="chip bg-surface-container-low text-on-surface-variant font-code">NRCan data</span>
           </div>
           <div className="rounded-lg bg-surface-container-low p-3">
             <span className="eyebrow">Vehicle</span>
             <p className="font-title text-title">{vehicleName(r)}</p>
-            <p className="font-body-sm text-body-sm text-tertiary">
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
               {`${r.cls} · ${r.engine.toFixed(1)} L · ${r.cyl} cyl · ${r.trans} · fuel ${r.fuel}`}
             </p>
           </div>
@@ -161,10 +166,10 @@ export default function Home() {
               <p className="font-headline-sm text-headline-sm tabular-nums">
                 {formatMoney(annualCost(r.comb, 20000, 1.65))}
               </p>
-              <p className="font-code text-code text-tertiary">at $1.65/L</p>
+              <p className="font-code text-code text-on-surface-variant">at $1.65/L</p>
             </div>
           </div>
-          <p className="font-body-sm text-body-sm text-tertiary">
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
             Official NRCan rated values for a tested vehicle. For untested configurations, CarVet returns an estimate.
           </p>
         </aside>
@@ -192,49 +197,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* [Governed Powertrain Features Section] */}
-      <section className="flex flex-col gap-space-md" aria-labelledby="featTitle">
-        <div>
-          <span className="eyebrow">How it works</span>
-          <h2 id="featTitle" className="font-headline-lg text-headline-lg">
-            Seven input features
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Supervised regression. Targets: CO₂ emissions (g/km, primary) and combined fuel consumption (L/100 km).
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
-          <Feature kind="Numeric" title="Model year" value="1995–2026" />
-          <Feature kind="Categorical" title="Make" value={`${stats.kpis.makes} makes`} />
-          <Feature kind="Categorical" title="Vehicle class" value={`${stats.kpis.classes} NRCan classes`} />
-          <Feature
-            kind="Numeric"
-            title="Engine size"
-            value={`${stats.domains.engine.min.toFixed(1)}–${stats.domains.engine.max.toFixed(1)} L`}
-          />
-          <Feature kind="Numeric" title="Cylinders" value="2–16" />
-          <Feature kind="Categorical" title="Transmission" value={`${stats.kpis.transmissions} NRCan codes`} />
-          <Feature
-            kind="Categorical"
-            title="Fuel type"
-            value="X regular · Z premium · E ethanol E85 · D diesel · N natural gas"
-            wide
-          />
-        </div>
-        <div className="border rounded-xl grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </section>
-
       {/* [About the model] */}
       <section className="flex flex-col gap-space-md" aria-labelledby="cardTitle">
-        <div className="flex flex-wrap justify-between gap-2 items-end">
-          <div>
-            <span className="eyebrow">Transparency</span>
-            <h2 id="cardTitle" className="font-headline-lg text-headline-lg">
-              About the model
-            </h2>
-          </div>
+        <div>
+          <span className="eyebrow">Transparency</span>
+          <h2 id="cardTitle" className="font-headline-lg text-headline-lg">
+            About the model
+          </h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
           {modelCards.map((c) => (
             <div key={c.title} className="card flex flex-col gap-3">
               <h3 className="flex items-center gap-2 font-title text-title">
@@ -244,6 +215,31 @@ export default function Home() {
             </div>
           ))}
         </div>
+
+        <details className="card">
+          <summary className="cursor-pointer font-title text-title">How it works: seven input features</summary>
+          <p className="font-body-sm text-body-sm text-on-surface-variant mt-2 mb-3">
+            Supervised regression predicting combined fuel consumption (L/100 km) and CO₂ emissions (g/km) from seven specs:
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+            <Feature kind="Numeric" title="Model year" value="1995–2026" />
+            <Feature kind="Categorical" title="Make" value={`${stats.kpis.makes} makes`} />
+            <Feature kind="Categorical" title="Vehicle class" value={`${stats.kpis.classes} NRCan classes`} />
+            <Feature
+              kind="Numeric"
+              title="Engine size"
+              value={`${stats.domains.engine.min.toFixed(1)}–${stats.domains.engine.max.toFixed(1)} L`}
+            />
+            <Feature kind="Numeric" title="Cylinders" value="2–16" />
+            <Feature kind="Categorical" title="Transmission" value={`${stats.kpis.transmissions} NRCan codes`} />
+            <Feature
+              kind="Categorical"
+              title="Fuel type"
+              value="X regular · Z premium · E ethanol E85 · D diesel · N natural gas"
+              wide
+            />
+          </div>
+        </details>
       </section>
 
       {/* [Interactive Action Banner] */}
@@ -251,12 +247,15 @@ export default function Home() {
         <div>
           <h2 className="font-headline-lg text-headline-lg">Estimate a vehicle’s emissions</h2>
           <p className="font-body-md text-body-md text-on-primary-container mt-1">
-            Enter a vehicle on Predict, compare two side by side, or explore the 29,215-record dataset.
+            Enter a vehicle on Predict, compare up to four side by side, or explore the 29,215-record dataset.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link to="/predict" className="btn-secondary">
+            Open Predict <Icon name="arrow-right" />
+          </Link>
           <Link to="/compare" className="btn-secondary">
-            Open Compare <Icon name="arrow-right" />
+            Open Compare <Icon name="git-compare" />
           </Link>
         </div>
       </section>

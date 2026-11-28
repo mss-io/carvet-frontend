@@ -1,9 +1,14 @@
 import { renderToString } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import Predict, { meta } from './predict'
 
 // Strip React's text-node separators before asserting on text.
-const out = renderToString(<Predict />).replace(/<!-- -->/g, '')
+const out = renderToString(
+  <MemoryRouter>
+    <Predict />
+  </MemoryRouter>,
+).replace(/<!-- -->/g, '')
 
 describe('Predict', () => {
   it('prerenders the car search picker, free-entry year/make form, and idle Estimate prompt', () => {
@@ -14,6 +19,7 @@ describe('Predict', () => {
       'id="fYear"',
       'type="number"',
       'list="fMakeList"',
+      'id="fCyl"',
       'Estimate, not an official NRCan rating.',
     ]) {
       expect(out).toContain(text)

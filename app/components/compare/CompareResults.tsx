@@ -4,13 +4,16 @@ import type { VehicleRecord } from '../../lib/types'
 import { HBarChart } from '../HBarChart'
 import { Icon } from '../Icon'
 
-// Series colours copied verbatim from the mockup (compare.js).
 const GREEN = '#2e7d32'
 const GREY = '#64748b'
 
 function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: number | null; price: number | null }) {
   if (selected.length < 2) {
-    return <p id="verdict" className="font-headline-md text-headline-md text-white">Add one more car to see which is greener and cheaper.</p>
+    return (
+      <p id="verdict" className="font-headline-md text-headline-md text-white">
+        Add one more car to see which is greener and cheaper.
+      </p>
+    )
   }
   const greenest = selected.reduce((a, b) => (b.co2 < a.co2 ? b : a))
   const worst = selected.reduce((a, b) => (b.co2 > a.co2 ? b : a))
@@ -20,33 +23,54 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
   const cheapest = withCost.length ? withCost.reduce((a, b) => (b.c < a.c ? b : a)) : null
   const costliest = withCost.length ? withCost.reduce((a, b) => (b.c > a.c ? b : a)) : null
 
-  // Quantify the gap so the user sees the real-world payoff, not just a name.
   const co2Drop = worst.co2 > 0 ? Math.round(((worst.co2 - greenest.co2) / worst.co2) * 100) : 0
   const saveYr = cheapest && costliest ? costliest.c - cheapest.c : 0
   const sameWinner = cheapest && greenest === cheapest.r
   const gName = vehicleName(greenest)
   const cName = cheapest ? vehicleName(cheapest.r) : '—'
-  const headline = sameWinner ? `🏆 ${gName} — greenest & cheapest to run` : `🌱 ${gName} is greenest  ·  💰 ${cName} is cheapest to run`
 
   return (
-    <p id="verdict">
-      <span className="block font-headline-md text-headline-md text-white">{headline}</span>
+    <div id="verdict">
+      <p className="font-headline-md text-headline-md text-white flex items-center gap-2 flex-wrap">
+        {sameWinner ? (
+          <>
+            <Icon name="shield-check" className="text-on-primary-container" />
+            <span>{`${gName} — greenest & cheapest to run`}</span>
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="leaf" className="text-on-primary-container" />
+              {`${gName} is greenest`}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="banknote" className="text-on-primary-container" />
+              {`${cName} is cheapest to run`}
+            </span>
+          </>
+        )}
+      </p>
       {(co2Drop > 0 || saveYr > 0) && (
-        <span className="flex flex-wrap gap-2 mt-3">
+        <div className="flex flex-wrap gap-2 mt-3">
           {co2Drop > 0 && (
             <span className="chip bg-white text-on-surface" title="Lowest vs highest CO₂ in this comparison">
-              {`🌱 ${co2Drop}% less CO₂`}
+              <Icon name="leaf" className="text-primary" /> {`${co2Drop}% less CO₂`}
             </span>
           )}
           {saveYr > 0 && (
             <span className="chip bg-white text-on-surface" title="Yearly fuel-cost gap between the cheapest and most expensive car">
-              {`💰 Save $${fmt(saveYr)} / year`}
+              <Icon name="banknote" className="text-primary" /> {`Save $${fmt(saveYr)} / year`}
             </span>
           )}
-          {saveYr > 0 && <span className="chip bg-white text-on-surface">{`📅 $${fmt(saveYr * 5)} over 5 years`}</span>}
-        </span>
+          {saveYr > 0 && (
+            <span className="chip bg-white text-on-surface">
+              <Icon name="calendar" className="text-primary" /> {`$${fmt(saveYr * 5)} over 5 years`}
+            </span>
+          )}
+        </div>
       )}
-    </p>
+    </div>
   )
 }
 
@@ -71,7 +95,7 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
       <section
         id="resultSection"
         className="rounded-xl bg-primary-container p-space-lg flex flex-col justify-center gap-2"
-        style={{ minHeight: '150px' }}
+        style={{ minHeight: '140px' }}
       >
         <span className="eyebrow text-on-primary-container">Result</span>
         <Verdict selected={selected} km={km} price={price} />
@@ -85,11 +109,15 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
         <div id="chartCompare">
           <HBarChart
             unit="g/km"
-            items={selected.map((r) => ({
-              label: `${r.make} ${r.model}`,
-              value: r.co2,
-              color: selected.length >= 2 && r.co2 === minCo2 ? GREEN : GREY,
-            }))}
+            items={selected.map((r) => {
+              const isWinner = selected.length >= 2 && r.co2 === minCo2
+              return {
+                label: `${r.year} ${r.make} ${r.model}`,
+                value: r.co2,
+                color: isWinner ? GREEN : GREY,
+                badge: isWinner ? 'Lowest' : undefined,
+              }
+            })}
           />
         </div>
       </section>
@@ -102,7 +130,7 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
               <tr className="eyebrow">
                 <th className="p-2 text-left">Spec</th>
                 {selected.map((r, i) => (
-                  <th key={i} className="p-2 text-left">{`${r.make} ${r.model}`}</th>
+                  <th key={i} className="p-2 text-left">{`${r.year} ${r.make} ${r.model}`}</th>
                 ))}
               </tr>
               {specs.map(([label, get]) => (

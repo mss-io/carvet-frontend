@@ -61,7 +61,7 @@ describe('buildFormOptions', () => {
     expect(opts.lowDataMakes.has('Toyota')).toBe(false)
     expect(opts.transmissions.find((t) => t.value === 'M5')).toEqual({
       value: 'M5',
-      label: 'M5 (few examples)',
+      label: 'Manual 5-spd (M5) (few examples)',
       lowData: true,
     })
     expect(opts.fuels.find((f) => f.value === 'N')).toEqual({
@@ -92,15 +92,15 @@ describe('formatVariantLabel', () => {
     official: { fuelL100km: 7.9, co2Gkm: 184 },
   }
 
-  it('includes engine, cylinders, transmission and fuel label', () => {
+  it('includes engine, cylinders, readable transmission and fuel label', () => {
     expect(formatVariantLabel(variant, { X: 'Regular gasoline' }, false)).toBe(
-      '2.5 L · 4 cyl · AS8 · Regular gasoline (X)',
+      '2.5 L · 4 cyl · Auto (select shift) 8-spd (AS8) · Regular gasoline (X)',
     )
   })
 
   it('includes vehicle class when includeClass is true', () => {
     expect(formatVariantLabel(variant, { X: 'Regular gasoline' }, true)).toBe(
-      'Sport utility vehicle: Small · 2.5 L · 4 cyl · AS8 · Regular gasoline (X)',
+      'Sport utility vehicle: Small · 2.5 L · 4 cyl · Auto (select shift) 8-spd (AS8) · Regular gasoline (X)',
     )
   })
 })

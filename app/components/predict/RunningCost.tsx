@@ -68,10 +68,10 @@ export function RunningCost({
         </div>
         <div className="rounded-xl bg-surface-container-low p-space-md">
           <span className="eyebrow">Fuel over 5 years</span>
-          <p id="out5yCost" className="font-headline-md text-headline-md text-primary tabular-nums">
+          <p id="out5yCost" className="font-headline-md text-headline-md text-on-surface tabular-nums">
             {formatMoney(cost === null ? null : cost * 5)}
           </p>
-          <p className="font-code text-code text-tertiary">CAD</p>
+          <p className="font-code text-code text-on-surface-variant">CAD</p>
         </div>
       </div>
     </section>

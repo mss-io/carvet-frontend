@@ -52,10 +52,11 @@ describe('cleanRows / classOptions', () => {
 })
 
 describe('KPIs', () => {
-  it('prerenders from stats like CarVet.pages.explore', () => {
+  it('prerenders from stats with year count and range', () => {
     expect(staticKpis(stats)).toEqual({
       records: '29,215',
-      years: '1995–26',
+      years: '32',
+      yearsRange: '1995–2026',
       makes: '56',
       classes: '17',
       co2: '274.2',
@@ -69,6 +70,7 @@ describe('KPIs', () => {
     expect(rowKpis(rows)).toEqual({
       records: '4',
       years: '2',
+      yearsRange: '2020–2021',
       makes: '3',
       classes: '2',
       co2: '257.5',
@@ -76,7 +78,7 @@ describe('KPIs', () => {
       fuel: '10.8',
       fuelRange: '8–14 L/100 km · n=4',
     })
-    expect(rowKpis([])).toMatchObject({ co2: '—', co2Range: 'No valid CO₂ values', fuelRange: 'No valid fuel values' })
+    expect(rowKpis([])).toMatchObject({ co2: '—', yearsRange: '', co2Range: 'No valid CO₂ values', fuelRange: 'No valid fuel values' })
   })
 })
 
@@ -102,24 +104,23 @@ describe('deriveView', () => {
     expect(v.cards.trend).toMatchObject({
       eyebrow: 'Trend over time',
       title: 'Mean CO₂ emissions and engine size by model year',
-      note: 'Yearly means are calculated from the currently included records. Valid CO₂ values: 4; valid engine-size values: 4.',
+      note: 'Axes are scaled to highlight year-to-year changes (not zero-based). Valid CO₂ values: 4; valid engine-size values: 4.',
     })
     expect(v.cards.class).toMatchObject({ eyebrow: 'By vehicle class', title: 'Mean CO₂ emissions by vehicle class' })
-    expect(v.cards.fuel).toMatchObject({ eyebrow: 'By fuel type', title: 'Record count and mean CO₂ by fuel' })
+    expect(v.cards.fuel).toMatchObject({ eyebrow: 'By fuel type', title: 'Mean CO₂ and record count by fuel' })
     expect(v.cards.scatter).toMatchObject({ eyebrow: 'Engine size vs. emissions', title: 'Engine size vs. CO₂ emissions' })
     expect(v.cards.scatter?.r).toMatch(/^r = 0\.\d\d$/)
   })
 
-  it('overview chart data matches the mockup builders', () => {
+  it('overview chart data includes value/count labels and histogram axis titles', () => {
     const v = deriveView(rows, all)
     const cls = v.cards.class!.chart!
     expect(cls.type).toBe('bar')
-    expect(cls.data.labels).toEqual(['Pickup truck: Standard', 'SUV: Small'])
+    expect(cls.data.labels).toEqual(['Pickup truck: Standard (305 g/km)', 'SUV: Small (210 g/km)'])
     expect(cls.data.datasets[0].data).toEqual([305, 210])
     const fuel = v.cards.fuel!.chart!
-    // sorted by label: Diesel, Premium Gasoline, Regular Gasoline
-    expect(fuel.data.labels).toEqual(['D – Diesel', 'Z – Premium Gasoline', 'X – Regular Gasoline'])
-    expect(fuel.data.datasets.map((d) => d.data)).toEqual([[1, 1, 2], [290, 230, 255]])
+    expect(fuel.data.labels).toEqual(['D – Diesel (n=1)', 'Z – Premium Gasoline (n=1)', 'X – Regular Gasoline (n=2)'])
+    expect(fuel.data.datasets.map((d) => d.data)).toEqual([[290, 230, 255]])
     const trend = v.cards.trend!.chart!
     expect(trend.type).toBe('line')
     expect(trend.data.labels).toEqual([2020, 2021])

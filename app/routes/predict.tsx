@@ -31,6 +31,34 @@ export function meta(_args: Route.MetaArgs) {
 
 const GENERIC_ERROR = 'The prediction service is not reachable right now.'
 
+function buildCompareHref(values: FormValues, prediction: Prediction, picked: VehicleVariant | null): string {
+  const co2 = prediction.official ? prediction.official.co2Gkm : prediction.co2Gkm
+  const comb = prediction.official ? prediction.official.fuelL100km : prediction.fuelL100km
+  const params = new URLSearchParams({
+    year: values.year,
+    make: values.make,
+    model: picked ? picked.model : values.cls,
+    cls: values.cls,
+    engine: values.engine,
+    cyl: String(values.cyl),
+    trans: values.trans,
+    fuel: values.fuel,
+    comb: String(comb),
+    co2: String(co2),
+    predicted: prediction.official ? '0' : '1',
+  })
+  return `/compare#add=${encodeURIComponent(params.toString())}`
+}
+
+function scrollResultsIfOffscreen() {
+  const el = document.getElementById('resultsPanel')
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (rect.top < 72 || rect.top > window.innerHeight - 120) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
 export default function Predict() {
   const [values, setValues] = useState<FormValues>(DEFAULT_FORM_VALUES)
   const [picked, setPicked] = useState<VehicleVariant | null>(null)
@@ -48,51 +76,7 @@ export default function Predict() {
 
   const formOptions = buildFormOptions(apiMeta, stats)
 
-  // Apply URL hash and load /api/meta only after mount so prerender and hydration agree.
-  useEffect(() => {
-    const { km: kmHash, price: priceHash } = readPredictHash(location.hash)
-    // oxlint-disable-next-line react/set-state-in-effect
-    if (kmHash !== null) setKm(kmHash)
-    if (priceHash !== null) setPrice(priceHash)
-
-    let cancelled = false
-    fetchMeta()
-      .then((m) => {
-        if (!cancelled) {
-          setApiMeta(m)
-          setMetaUnavailable(false)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setMetaUnavailable(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  function edit(patch: Partial<FormValues>) {
-    const next = { ...values, ...patch }
-    setValues(next)
-    setFormError(null)
-    setFieldErrors((prev) => {
-      const copy = { ...prev }
-      for (const k of Object.keys(patch) as (keyof VehicleSpec)[]) {
-        delete copy[k]
-      }
-      return copy
-    })
-    if (picked && !formMatchesVariant(next, picked)) {
-      setPicked(null)
-    }
-  }
-
-  function applyHint(field: keyof VehicleSpec, hint: string) {
-    const patch: Partial<FormValues> = field === 'cyl' ? { cyl: Number(hint) } : { [field]: hint }
-    edit(patch)
-  }
-
-  async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null) {
+  async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null, shouldScroll: boolean) {
     const { spec, errors: localErrors } = validateNumericInputs(formValues)
     if (!spec) {
       setFieldErrors(localErrors)
@@ -116,7 +100,7 @@ export default function Predict() {
       if (!guard.isLatest(id)) return
       setState({ kind: 'result', prediction })
       setPrevious(prediction)
-      document.getElementById('resultsPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (shouldScroll) scrollResultsIfOffscreen()
     } catch (err) {
       if (!guard.isLatest(id)) return
       if (err instanceof ApiError) {
@@ -144,13 +128,63 @@ export default function Predict() {
     }
   }
 
+  // Apply URL hash, load /api/meta, and predict initial defaults after mount.
+  useEffect(() => {
+    const { km: kmHash, price: priceHash, specPatch } = readPredictHash(location.hash)
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (kmHash !== null) setKm(kmHash)
+    if (priceHash !== null) setPrice(priceHash)
+
+    const initialValues: FormValues = { ...DEFAULT_FORM_VALUES, ...specPatch }
+    if (Object.keys(specPatch).length > 0) setValues(initialValues)
+
+    void runPrediction(initialValues, null, false)
+
+    let cancelled = false
+    fetchMeta()
+      .then((m) => {
+        if (!cancelled) {
+          setApiMeta(m)
+          setMetaUnavailable(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMetaUnavailable(true)
+      })
+    return () => {
+      cancelled = true
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function edit(patch: Partial<FormValues>) {
+    const next = { ...values, ...patch }
+    setValues(next)
+    setFormError(null)
+    setFieldErrors((prev) => {
+      const copy = { ...prev }
+      for (const k of Object.keys(patch) as (keyof VehicleSpec)[]) {
+        delete copy[k]
+      }
+      return copy
+    })
+    if (picked && !formMatchesVariant(next, picked)) {
+      setPicked(null)
+    }
+  }
+
+  function applyHint(field: keyof VehicleSpec, hint: string) {
+    const patch: Partial<FormValues> = field === 'cyl' ? { cyl: Number(hint) } : { [field]: hint }
+    edit(patch)
+  }
+
   function handlePickVariant(variant: VehicleVariant) {
     const nextValues = variantToFormValues(variant)
     setPicked(variant)
     setValues(nextValues)
     setFieldErrors({})
     setFormError(null)
-    void runPrediction(nextValues, variant)
+    void runPrediction(nextValues, variant, false)
   }
 
   function handleClearPicked() {
@@ -158,17 +192,21 @@ export default function Predict() {
   }
 
   function submit() {
-    void runPrediction(values, picked)
+    void runPrediction(values, picked, true)
   }
+
+  const activePrediction = state.kind === 'result' ? state.prediction : null
+  const compareHref = activePrediction ? buildCompareHref(values, activePrediction, picked) : null
 
   return (
     <>
       {/* [Hero] */}
-      <section className="flex flex-col gap-space-md">
+      <section className="flex flex-col gap-2">
+        <span className="chip bg-surface-container-low text-primary w-fit font-code uppercase">Predict</span>
         <div className="max-w-2xl flex flex-col gap-2">
           <h1 className="text-headline-xl-mobile md:font-headline-xl md:text-headline-xl">Predict CO₂ and fuel use.</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">
-            Enter a vehicle's specs. Get emissions, fuel use and running cost.
+            Enter a vehicle's specs to estimate emissions, fuel use and running cost.
           </p>
         </div>
       </section>
@@ -194,9 +232,25 @@ export default function Predict() {
           />
         </div>
         <div className="lg:col-span-7 flex flex-col gap-space-lg">
-          <ResultsPanel state={state} previous={previous} accuracySummary={formOptions.accuracySummary} />
+          <ResultsPanel
+            state={state}
+            previous={previous}
+            accuracySummary={formOptions.accuracySummary}
+            typicalRmse={formOptions.typicalRmse}
+            compareHref={compareHref}
+          />
           <RunningCost
-            prediction={state.kind === 'result' ? state.prediction : null}
+            prediction={
+              activePrediction
+                ? {
+                    ...activePrediction,
+                    fuelL100km: activePrediction.official
+                      ? activePrediction.official.fuelL100km
+                      : activePrediction.fuelL100km,
+                    co2Gkm: activePrediction.official ? activePrediction.official.co2Gkm : activePrediction.co2Gkm,
+                  }
+                : null
+            }
             km={km}
             price={price}
             onKmChange={setKm}

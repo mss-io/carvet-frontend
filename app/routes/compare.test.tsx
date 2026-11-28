@@ -1,12 +1,17 @@
 import { renderToString } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import Compare, { meta } from './compare'
 
-// R2: strip React's text-node separators before asserting on text.
-const out = renderToString(<Compare />).replace(/<!-- -->/g, '')
+// Strip React's text-node separators before asserting on text.
+const out = renderToString(
+  <MemoryRouter>
+    <Compare />
+  </MemoryRouter>,
+).replace(/<!-- -->/g, '')
 
 describe('Compare', () => {
-  it('prerenders chrome, disabled pickers and the empty state', () => {
+  it('prerenders chrome, disabled picker and the empty state', () => {
     for (const text of [
       'Compare cars side by side',
       'Loading cars…',
