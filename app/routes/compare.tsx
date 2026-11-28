@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { CarCards } from '../components/compare/CarCards'
-import { CarPicker, type PickerOption } from '../components/compare/CarPicker'
+import { CarPicker } from '../components/compare/CarPicker'
+import { buildCompareCatalog, type CompareModelGroup } from '../components/compare/compare-search'
 import { CompareResults } from '../components/compare/CompareResults'
 import { Icon } from '../components/Icon'
 import { toNumber } from '../lib/carvet'
 import { compareAddState } from '../lib/compare-state'
 import { loadCars } from '../lib/data'
 import type { VehicleRecord } from '../lib/types'
-import { fuelLabel, transLabel } from '../lib/vehicle-labels'
 import type { Route } from './+types/compare'
 
 export function meta(_args: Route.MetaArgs) {
@@ -21,32 +21,12 @@ export function meta(_args: Route.MetaArgs) {
   ]
 }
 
-// year -> make -> model -> [all variant records]
-type Index = Map<number, Map<string, Map<string, VehicleRecord[]>>>
-
-function buildIndex(cars: VehicleRecord[]): Index {
-  const byYear: Index = new Map()
-  for (const r of cars) {
-    const makes = byYear.get(r.year) ?? new Map()
-    const models = makes.get(r.make) ?? new Map()
-    const variants = models.get(r.model) ?? []
-    variants.push(r)
-    models.set(r.model, variants)
-    makes.set(r.make, models)
-    byYear.set(r.year, makes)
-  }
-  return byYear
-}
-
-const toOptions = (values: (string | number)[]): PickerOption[] =>
-  values.map((v) => ({ value: String(v), label: String(v) }))
-
-const EMPTY_PICK = { year: '', make: '', model: '', variant: '' }
-
 export default function Compare() {
-  const [index, setIndex] = useState<Index | null>(null)
+  const [catalog, setCatalog] = useState<CompareModelGroup[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [pick, setPick] = useState(EMPTY_PICK)
+  const [selectedGroup, setSelectedGroup] = useState<CompareModelGroup | null>(null)
+  const [selectedYear, setSelectedYear] = useState('')
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState('')
   const [selected, setSelected] = useState<VehicleRecord[]>([])
   const [km, setKm] = useState('20000')
   const [price, setPrice] = useState('1.65')
@@ -55,7 +35,7 @@ export default function Compare() {
     let cancelled = false
     loadCars().then(
       (cars) => {
-        if (!cancelled) setIndex(buildIndex(cars))
+        if (!cancelled) setCatalog(buildCompareCatalog(cars))
       },
       (err) => {
         console.error('Failed to load cars', err)
@@ -67,22 +47,44 @@ export default function Compare() {
     }
   }, [])
 
-  const years = index ? [...index.keys()].sort((a, b) => b - a) : []
-  const makesMap = pick.year ? index?.get(Number(pick.year)) : undefined
-  const modelsMap = pick.make ? makesMap?.get(pick.make) : undefined
-  const variantRecs = (pick.model && modelsMap?.get(pick.model)) || []
-  const current = pick.variant === '' ? null : (variantRecs[Number(pick.variant)] ?? null)
+  const variantRecs = selectedGroup && selectedYear ? (selectedGroup.byYear.get(Number(selectedYear)) ?? []) : []
+  const current = selectedVariantIndex === '' ? null : (variantRecs[Number(selectedVariantIndex)] ?? null)
   const addState = compareAddState(selected, current)
 
-  const variants: PickerOption[] = variantRecs.map((r, i) => ({
-    value: String(i),
-    label: `${r.engine.toFixed(1)}L · ${transLabel(r.trans)} · ${fuelLabel(r.fuel)}`,
-  }))
+  function handleSelectGroup(group: CompareModelGroup | null) {
+    setSelectedGroup(group)
+    if (!group) {
+      setSelectedYear('')
+      setSelectedVariantIndex('')
+      return
+    }
+    if (group.years.length === 1) {
+      const onlyYear = group.years[0]
+      setSelectedYear(String(onlyYear))
+      const recs = group.byYear.get(onlyYear) ?? []
+      setSelectedVariantIndex(recs.length === 1 ? '0' : '')
+    } else {
+      setSelectedYear('')
+      setSelectedVariantIndex('')
+    }
+  }
+
+  function handleSelectYear(yearStr: string) {
+    setSelectedYear(yearStr)
+    const recs = selectedGroup && yearStr ? (selectedGroup.byYear.get(Number(yearStr)) ?? []) : []
+    setSelectedVariantIndex(recs.length === 1 ? '0' : '')
+  }
+
+  function handleClear() {
+    setSelectedGroup(null)
+    setSelectedYear('')
+    setSelectedVariantIndex('')
+  }
 
   function add() {
     if (!current || addState.disabled) return
     setSelected([...selected, current])
-    setPick(EMPTY_PICK) // reset to blank, ready for the next car
+    handleClear()
   }
 
   const kmNum = toNumber(km)
@@ -102,23 +104,20 @@ export default function Compare() {
       </section>
 
       <CarPicker
-        status={failed ? 'error' : index ? 'ready' : 'loading'}
-        value={pick}
-        years={toOptions(years)}
-        makes={toOptions(makesMap ? [...makesMap.keys()].sort() : [])}
-        models={toOptions(modelsMap ? [...modelsMap.keys()].sort() : [])}
-        variants={variants}
+        status={failed ? 'error' : catalog ? 'ready' : 'loading'}
+        catalog={catalog ?? []}
+        selectedGroup={selectedGroup}
+        selectedYear={selectedYear}
+        variants={variantRecs}
+        selectedVariantIndex={selectedVariantIndex}
         addDisabled={addState.disabled}
         addNote={addState.note}
         km={km}
         price={price}
-        onYear={(year) => setPick({ ...EMPTY_PICK, year })}
-        onMake={(make) => setPick({ ...EMPTY_PICK, year: pick.year, make })}
-        onModel={(model) => {
-          const recs = (model && modelsMap?.get(model)) || []
-          setPick({ ...pick, model, variant: recs.length ? '0' : '' })
-        }}
-        onVariant={(variant) => setPick({ ...pick, variant })}
+        onSelectGroup={handleSelectGroup}
+        onSelectYear={handleSelectYear}
+        onSelectVariant={setSelectedVariantIndex}
+        onClear={handleClear}
         onAdd={add}
         onKm={setKm}
         onPrice={setPrice}
