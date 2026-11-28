@@ -100,6 +100,10 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
   }
 
   function pickMatch(match: SearchMatch) {
+    searchGuard.next()
+    variantGuard.next()
+    setSearching(false)
+    setLoadingVariants(false)
     if (picked) onClear()
     setSelectedMatch(match)
     setShowAllYears(false)
@@ -224,6 +228,8 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
           className="field"
           value={query}
           onChange={(e) => {
+            variantGuard.next()
+            setLoadingVariants(false)
             setQuery(e.target.value)
             setSelectedMatch(null)
             setSelectedYear('')

@@ -258,6 +258,23 @@ describe("worker proxy upstream failure & non-JSON handling", () => {
     expect(res2.status).toBe(502);
   });
 
+  it("returns 502 when upstream body reading throws mid-stream (e.g. timeout after headers)", async () => {
+    const env = makeEnv();
+    const midStreamErr = {
+      status: 200,
+      headers: new Headers({ "Content-Type": "application/json" }),
+      text: async () => {
+        throw new DOMException("Timed out reading body", "TimeoutError");
+      },
+    } as unknown as Response;
+    const fakeFetch = vi.fn<typeof fetch>(async () => midStreamErr);
+    const res = await handleRequest(new Request("https://carvet.mss.io/api/meta"), env, fakeFetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      detail: [{ loc: [], msg: "The prediction service is not reachable right now.", type: "upstream_unavailable" }],
+    });
+  });
+
   it("passes valid upstream JSON errors (such as 422) through unchanged", async () => {
     const env = makeEnv();
     const errBody = {

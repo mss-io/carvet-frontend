@@ -154,7 +154,12 @@ export async function handleRequest(
     return errorResponse(502, "The prediction service returned an unexpected response.", "upstream_error");
   }
 
-  const rawText = await upstream.text();
+  let rawText: string;
+  try {
+    rawText = await upstream.text();
+  } catch {
+    return errorResponse(502, "The prediction service is not reachable right now.", "upstream_unavailable");
+  }
   try {
     JSON.parse(rawText);
   } catch {

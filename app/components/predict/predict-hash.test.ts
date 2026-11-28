@@ -14,6 +14,18 @@ describe('readPredictHash', () => {
     })
   })
 
+  it('decodes +-encoded spaces from URLSearchParams links (Explore/Compare -> Predict)', () => {
+    expect(readPredictHash('#cls=Sport+utility+vehicle%3A+Small&make=Land+Rover&fuel=X')).toEqual({
+      km: null,
+      price: null,
+      specPatch: {
+        cls: 'Sport utility vehicle: Small',
+        make: 'Land Rover',
+        fuel: 'X',
+      },
+    })
+  })
+
   it('ignores unknown parameters', () => {
     expect(readPredictHash('#preset=f150&km=12000')).toEqual({
       km: '12000',

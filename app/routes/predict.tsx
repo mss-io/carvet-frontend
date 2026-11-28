@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CarSearchPicker } from '../components/predict/CarSearchPicker'
 import { buildFormOptions } from '../components/predict/meta-options'
 import {
+  buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
   validateNumericInputs,
@@ -31,25 +32,6 @@ export function meta(_args: Route.MetaArgs) {
 
 const GENERIC_ERROR = 'The prediction service is not reachable right now.'
 
-function buildCompareHref(values: FormValues, prediction: Prediction, picked: VehicleVariant | null): string {
-  const co2 = prediction.official ? prediction.official.co2Gkm : prediction.co2Gkm
-  const comb = prediction.official ? prediction.official.fuelL100km : prediction.fuelL100km
-  const params = new URLSearchParams({
-    year: values.year,
-    make: values.make,
-    model: picked ? picked.model : values.cls,
-    cls: values.cls,
-    engine: values.engine,
-    cyl: String(values.cyl),
-    trans: values.trans,
-    fuel: values.fuel,
-    comb: String(comb),
-    co2: String(co2),
-    predicted: prediction.official ? '0' : '1',
-  })
-  return `/compare#add=${encodeURIComponent(params.toString())}`
-}
-
 function scrollResultsIfOffscreen() {
   const el = document.getElementById('resultsPanel')
   if (!el) return
@@ -72,6 +54,7 @@ export default function Predict() {
   const [formError, setFormError] = useState<string | null>(null)
   const [state, setState] = useState<ResultState>({ kind: 'idle' })
   const [previous, setPrevious] = useState<Prediction | null>(null)
+  const [resultSnapshot, setResultSnapshot] = useState<{ values: FormValues; model: string | null } | null>(null)
   const [guard] = useState(createLatestGuard)
 
   const formOptions = buildFormOptions(apiMeta, stats)
@@ -100,6 +83,7 @@ export default function Predict() {
       if (!guard.isLatest(id)) return
       setState({ kind: 'result', prediction })
       setPrevious(prediction)
+      setResultSnapshot({ values: formValues, model: matched ? matched.model : null })
       if (shouldScroll) scrollResultsIfOffscreen()
     } catch (err) {
       if (!guard.isLatest(id)) return
@@ -169,7 +153,11 @@ export default function Predict() {
       return copy
     })
     if (picked && !formMatchesVariant(next, picked)) {
+      guard.next()
       setPicked(null)
+      if (state.kind === 'pending') {
+        setState(previous ? { kind: 'result', prediction: previous } : { kind: 'idle' })
+      }
     }
   }
 
@@ -188,7 +176,11 @@ export default function Predict() {
   }
 
   function handleClearPicked() {
+    guard.next()
     setPicked(null)
+    if (state.kind === 'pending') {
+      setState(previous ? { kind: 'result', prediction: previous } : { kind: 'idle' })
+    }
   }
 
   function submit() {
@@ -196,7 +188,10 @@ export default function Predict() {
   }
 
   const activePrediction = state.kind === 'result' ? state.prediction : null
-  const compareHref = activePrediction ? buildCompareHref(values, activePrediction, picked) : null
+  const compareHref =
+    activePrediction && resultSnapshot
+      ? buildCompareHref(resultSnapshot.values, activePrediction, resultSnapshot.model)
+      : null
 
   return (
     <>

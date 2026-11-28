@@ -1,4 +1,4 @@
-import type { FieldError, FuelCode, VehicleSpec, VehicleVariant } from '../../lib/types'
+import type { FieldError, FuelCode, Prediction, VehicleSpec, VehicleVariant } from '../../lib/types'
 
 export interface FormValues {
   year: string
@@ -94,4 +94,23 @@ export function nextActiveIndex(current: number, delta: 1 | -1, length: number):
 
 export function sortYearsDescending(years: number[]): number[] {
   return years.slice().sort((a, b) => b - a)
+}
+
+export function buildCompareHref(values: FormValues, prediction: Prediction, model: string | null): string {
+  const co2 = prediction.official ? prediction.official.co2Gkm : prediction.co2Gkm
+  const comb = prediction.official ? prediction.official.fuelL100km : prediction.fuelL100km
+  const params = new URLSearchParams({
+    year: values.year,
+    make: values.make,
+    model: model || values.cls,
+    cls: values.cls,
+    engine: values.engine,
+    cyl: String(values.cyl),
+    trans: values.trans,
+    fuel: values.fuel,
+    comb: String(comb),
+    co2: String(co2),
+    predicted: prediction.official ? '0' : '1',
+  })
+  return `/compare#add=${encodeURIComponent(params.toString())}`
 }

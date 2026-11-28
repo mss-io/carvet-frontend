@@ -1,4 +1,3 @@
-import { hashParam } from '../../lib/carvet'
 import type { FormValues } from './picker-state'
 
 export interface PredictHashState {
@@ -7,16 +6,17 @@ export interface PredictHashState {
   specPatch: Partial<FormValues>
 }
 
-/** Parses the Predict page's location hash (`#km=…&price=…&year=…&make=…`). */
+/** Parses the Predict page's location hash (`#km=…&price=…&year=…&make=…`) with URLSearchParams so `+` decodes as space. */
 export function readPredictHash(hash: string): PredictHashState {
+  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
   const specPatch: Partial<FormValues> = {}
-  const year = hashParam(hash, 'year')
-  const make = hashParam(hash, 'make')
-  const cls = hashParam(hash, 'cls')
-  const engine = hashParam(hash, 'engine')
-  const cyl = hashParam(hash, 'cyl')
-  const trans = hashParam(hash, 'trans')
-  const fuel = hashParam(hash, 'fuel')
+  const year = params.get('year')
+  const make = params.get('make')
+  const cls = params.get('cls')
+  const engine = params.get('engine')
+  const cyl = params.get('cyl')
+  const trans = params.get('trans')
+  const fuel = params.get('fuel')
 
   if (year) specPatch.year = year
   if (make) specPatch.make = make
@@ -27,8 +27,8 @@ export function readPredictHash(hash: string): PredictHashState {
   if (fuel) specPatch.fuel = fuel
 
   return {
-    km: hashParam(hash, 'km'),
-    price: hashParam(hash, 'price'),
+    km: params.get('km'),
+    price: params.get('price'),
     specPatch,
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createLatestGuard } from '../../lib/latest-guard'
 import type { VehicleVariant } from '../../lib/types'
 import {
+  buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
   nextActiveIndex,
@@ -103,5 +104,29 @@ describe('stale picker response guard', () => {
     const second = guard.next()
     expect(guard.isLatest(first)).toBe(false)
     expect(guard.isLatest(second)).toBe(true)
+  })
+})
+
+describe('buildCompareHref', () => {
+  it('uses the prediction snapshot values and official/predicted flag rather than later edited form values', () => {
+    const href = buildCompareHref(
+      { ...DEFAULT_FORM_VALUES, year: '2023', make: 'Toyota', engine: '2.5' },
+      {
+        fuelL100km: 7.45,
+        co2Gkm: 172,
+        modelVersion: 'v1',
+        warnings: [],
+        label: '2023 Toyota RAV4',
+        official: { fuelL100km: 7.9, co2Gkm: 184 },
+      },
+      'RAV4',
+    )
+    const encoded = href.replace('/compare#add=', '')
+    const params = new URLSearchParams(decodeURIComponent(encoded))
+    expect(params.get('year')).toBe('2023')
+    expect(params.get('model')).toBe('RAV4')
+    expect(params.get('co2')).toBe('184')
+    expect(params.get('comb')).toBe('7.9')
+    expect(params.get('predicted')).toBe('0')
   })
 })
