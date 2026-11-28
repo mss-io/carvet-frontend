@@ -332,24 +332,30 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
           )}
 
           {!loadingVariants && variants.length > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pickerVariant" className="font-label-md text-label-md">
-                Version
-              </label>
-              <select
-                id="pickerVariant"
-                className="field"
-                value={selectedVariantId}
-                onChange={(e) => handleVariantChange(e.target.value)}
-              >
-                <option value="">Choose a version…</option>
-                {variants.map((v) => (
-                  <option key={v.vehicleId} value={v.vehicleId}>
-                    {formatVariantLabel(v, fuelLabels, multipleClasses)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="font-label-md text-label-md mb-1.5">Version</legend>
+              <div id="pickerVariant" className="flex flex-col gap-1.5">
+                {variants.map((v) => {
+                  const idStr = String(v.vehicleId)
+                  const active = selectedVariantId === idStr
+                  return (
+                    <button
+                      key={v.vehicleId}
+                      type="button"
+                      aria-pressed={active}
+                      className={`w-full text-left px-3 py-2 rounded-lg border font-body-sm text-body-sm transition-colors ${
+                        active
+                          ? 'bg-primary-container border-primary-container text-on-primary'
+                          : 'bg-white border-slate-200 text-on-surface hover:bg-surface-container'
+                      }`}
+                      onClick={() => handleVariantChange(idStr)}
+                    >
+                      {formatVariantLabel(v, fuelLabels, multipleClasses)}
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
           )}
         </div>
       )}
