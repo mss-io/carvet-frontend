@@ -290,24 +290,30 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="pickerYear" className="font-label-md text-label-md">
-              Year
-            </label>
-            <select
-              id="pickerYear"
-              className="field font-code"
-              value={selectedYear}
-              onChange={(e) => handleYearChange(e.target.value)}
-            >
-              {yearsDesc.length > 1 && <option value="">Choose a year…</option>}
-              {yearsDesc.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="font-label-md text-label-md mb-1.5">Year</legend>
+            <div id="pickerYear" className="flex flex-wrap gap-1.5">
+              {yearsDesc.map((y) => {
+                const yearStr = String(y)
+                const active = selectedYear === yearStr
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    aria-pressed={active}
+                    className={`px-2.5 h-8 rounded-lg border font-code text-code transition-colors ${
+                      active
+                        ? 'bg-primary-container border-primary-container text-on-primary'
+                        : 'bg-white border-slate-200 text-on-surface hover:bg-surface-container'
+                    }`}
+                    onClick={() => handleYearChange(yearStr)}
+                  >
+                    {y}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
 
           {loadingVariants && (
             <p className="font-body-sm text-body-sm text-tertiary">Loading configurations…</p>
