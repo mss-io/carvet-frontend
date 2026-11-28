@@ -92,19 +92,8 @@ export default function Predict() {
     edit(patch)
   }
 
-  function handlePickVariant(variant: VehicleVariant) {
-    setPicked(variant)
-    setValues(variantToFormValues(variant))
-    setFieldErrors({})
-    setFormError(null)
-  }
-
-  function handleClearPicked() {
-    setPicked(null)
-  }
-
-  async function submit() {
-    const { spec, errors: localErrors } = validateNumericInputs(values)
+  async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null) {
+    const { spec, errors: localErrors } = validateNumericInputs(formValues)
     if (!spec) {
       setFieldErrors(localErrors)
       setFormError(null)
@@ -116,7 +105,7 @@ export default function Predict() {
     setFormError(null)
     setState({ kind: 'pending' })
 
-    const matched = picked && formMatchesVariant(values, picked) ? picked : null
+    const matched = pickedVariant && formMatchesVariant(formValues, pickedVariant) ? pickedVariant : null
     try {
       const prediction = await predict(
         spec,
@@ -153,6 +142,23 @@ export default function Predict() {
         setState({ kind: 'error', message: GENERIC_ERROR })
       }
     }
+  }
+
+  function handlePickVariant(variant: VehicleVariant) {
+    const nextValues = variantToFormValues(variant)
+    setPicked(variant)
+    setValues(nextValues)
+    setFieldErrors({})
+    setFormError(null)
+    void runPrediction(nextValues, variant)
+  }
+
+  function handleClearPicked() {
+    setPicked(null)
+  }
+
+  function submit() {
+    void runPrediction(values, picked)
   }
 
   return (

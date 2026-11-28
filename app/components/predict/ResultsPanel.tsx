@@ -9,7 +9,7 @@ export type ResultState =
   | { kind: 'pending' }
   | { kind: 'error'; message: string }
 
-export const IDLE_MESSAGE = 'Find a car on the left or enter specs, then click Predict.'
+export const IDLE_MESSAGE = 'Pick a car or click Predict to see an estimate.'
 
 export function ResultsPanel({
   state,
@@ -82,58 +82,67 @@ export function ResultsPanel({
             </div>
 
             <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col justify-between gap-2">
-              <span className="eyebrow">Combined fuel use</span>
+              <span className="eyebrow">Combined fuel</span>
               <p>
                 <span id="outFuel" className="text-display-mobile md:font-display md:text-display tabular-nums">
                   {fmt(shown.fuelL100km, 2)}
                 </span>{' '}
                 <span className="font-title text-title text-tertiary">L/100 km</span>
               </p>
-              <p className="font-label-sm text-label-sm text-tertiary">
-                Combined city &amp; highway estimate
-              </p>
             </div>
           </div>
 
           {shown.official && (
-            <div className="rounded-xl border border-slate-200 bg-surface p-space-md flex flex-col gap-2">
+            <div className="rounded-xl border border-slate-200 bg-surface p-space-md flex flex-col gap-3">
               <span className="eyebrow">Official rating vs predicted</span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-lg bg-white p-3 border border-slate-100">
-                  <span className="eyebrow">Combined fuel</span>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                    Official:{' '}
-                    <strong className="font-code text-on-surface tabular-nums">
-                      {fmt(shown.official.fuelL100km, 1)} L/100 km
-                    </strong>
-                  </p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Predicted:{' '}
-                    <strong className="font-code text-on-surface tabular-nums">
-                      {fmt(shown.fuelL100km, 2)} L/100 km
-                    </strong>{' '}
-                    <span className="font-code text-code text-tertiary">
-                      ({fmtSigned(shown.fuelL100km - shown.official.fuelL100km, 2)})
+                <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow">Combined fuel</span>
+                    <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
+                      {fmtSigned(shown.fuelL100km - shown.official.fuelL100km, 2)} L/100
                     </span>
-                  </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="font-label-sm text-label-sm text-tertiary">Official</p>
+                      <p className="font-headline-sm text-headline-sm tabular-nums">
+                        {fmt(shown.official.fuelL100km, 1)}{' '}
+                        <span className="font-code text-code text-tertiary">L/100</span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-label-sm text-label-sm text-tertiary">Predicted</p>
+                      <p className="font-headline-sm text-headline-sm text-primary tabular-nums">
+                        {fmt(shown.fuelL100km, 2)}{' '}
+                        <span className="font-code text-code text-tertiary">L/100</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-white p-3 border border-slate-100">
-                  <span className="eyebrow">CO₂ emissions</span>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                    Official:{' '}
-                    <strong className="font-code text-on-surface tabular-nums">
-                      {fmt(shown.official.co2Gkm)} g/km
-                    </strong>
-                  </p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Predicted:{' '}
-                    <strong className="font-code text-on-surface tabular-nums">
-                      {fmt(shown.co2Gkm)} g/km
-                    </strong>{' '}
-                    <span className="font-code text-code text-tertiary">
-                      ({fmtSigned(shown.co2Gkm - shown.official.co2Gkm)})
+                <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow">CO₂ emissions</span>
+                    <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
+                      {fmtSigned(shown.co2Gkm - shown.official.co2Gkm)} g/km
                     </span>
-                  </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="font-label-sm text-label-sm text-tertiary">Official</p>
+                      <p className="font-headline-sm text-headline-sm tabular-nums">
+                        {fmt(shown.official.co2Gkm)}{' '}
+                        <span className="font-code text-code text-tertiary">g/km</span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-label-sm text-label-sm text-tertiary">Predicted</p>
+                      <p className="font-headline-sm text-headline-sm text-primary tabular-nums">
+                        {fmt(shown.co2Gkm)}{' '}
+                        <span className="font-code text-code text-tertiary">g/km</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -156,7 +165,7 @@ export function ResultsPanel({
       )}
 
       <div className="flex flex-col gap-1">
-        {accuracySummary && (
+        {shown && accuracySummary && (
           <p className="font-body-sm text-body-sm text-on-surface-variant">
             <strong className="font-semibold text-on-surface">How accurate is this?</strong> {accuracySummary}
           </p>

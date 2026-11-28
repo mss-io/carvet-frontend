@@ -121,6 +121,7 @@ export function VehicleForm({
             id="fMake"
             type="text"
             list="fMakeList"
+            placeholder="e.g. Toyota"
             className={`field ${fieldErrors.make ? 'border-error' : ''}`}
             aria-invalid={fieldErrors.make ? true : undefined}
             aria-describedby={fieldErrors.make ? 'errMake' : undefined}

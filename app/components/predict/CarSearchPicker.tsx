@@ -27,6 +27,7 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
 
   const [selectedMatch, setSelectedMatch] = useState<SearchMatch | null>(null)
   const [selectedYear, setSelectedYear] = useState('')
+  const [showAllYears, setShowAllYears] = useState(false)
   const [variants, setVariants] = useState<VehicleVariant[]>([])
   const [selectedVariantId, setSelectedVariantId] = useState('')
   const [loadingVariants, setLoadingVariants] = useState(false)
@@ -99,7 +100,9 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
   }
 
   function pickMatch(match: SearchMatch) {
+    if (picked) onClear()
     setSelectedMatch(match)
+    setShowAllYears(false)
     setOpen(false)
     setActiveIndex(-1)
     setVariants([])
@@ -141,6 +144,7 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
     setSearchError(null)
     setSelectedMatch(null)
     setSelectedYear('')
+    setShowAllYears(false)
     setVariants([])
     setSelectedVariantId('')
     setVariantError(null)
@@ -170,6 +174,9 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
   }
 
   const yearsDesc = selectedMatch ? sortYearsDescending(selectedMatch.years) : []
+  const MAX_VISIBLE_YEARS = 8
+  const visibleYears = showAllYears ? yearsDesc : yearsDesc.slice(0, MAX_VISIBLE_YEARS)
+  const hiddenYearCount = Math.max(0, yearsDesc.length - visibleYears.length)
   const multipleClasses = new Set(variants.map((v) => v.cls)).size > 1
   const activeOptionId = open && activeIndex >= 0 ? `carSearchOption-${activeIndex}` : undefined
 
@@ -293,7 +300,7 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
           <fieldset className="flex flex-col gap-1.5">
             <legend className="font-label-md text-label-md mb-1.5">Year</legend>
             <div id="pickerYear" className="flex flex-wrap gap-1.5">
-              {yearsDesc.map((y) => {
+              {visibleYears.map((y) => {
                 const yearStr = String(y)
                 const active = selectedYear === yearStr
                 return (
@@ -312,6 +319,15 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
                   </button>
                 )
               })}
+              {hiddenYearCount > 0 && (
+                <button
+                  type="button"
+                  className="px-2.5 h-8 rounded-lg border border-dashed border-slate-300 bg-white hover:bg-surface-container font-label-sm text-label-sm text-tertiary"
+                  onClick={() => setShowAllYears(true)}
+                >
+                  {`+${hiddenYearCount} older`}
+                </button>
+              )}
             </div>
           </fieldset>
 
@@ -361,13 +377,11 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
       )}
 
       {picked && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-container px-3 py-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Icon name="circle-check" className="text-primary" />
-            <p className="font-body-sm text-body-sm text-on-surface truncate">
-              Form filled from <strong className="font-semibold">{vehicleName(picked)}</strong> (official rating linked)
-            </p>
-          </div>
+        <div className="flex items-center gap-2 rounded-lg bg-surface-container px-3 py-1.5 w-fit">
+          <Icon name="circle-check" className="text-primary" />
+          <p className="font-label-md text-label-md text-on-surface">
+            Linked: <span className="font-semibold">{vehicleName(picked)}</span>
+          </p>
         </div>
       )}
     </section>
