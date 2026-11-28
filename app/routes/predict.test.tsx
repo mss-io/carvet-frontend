@@ -2,14 +2,26 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import Predict, { meta } from './predict'
 
-// R2: strip React's text-node separators before asserting on text.
+// Strip React's text-node separators before asserting on text.
 const out = renderToString(<Predict />).replace(/<!-- -->/g, '')
 
 describe('Predict', () => {
-  it('prerenders the default RAV4 preset without reading the hash', () => {
-    for (const text of ['2024 Toyota RAV4 AWD', 'Estimate, not an official NRCan rating.', '$2,805', 'aria-pressed="true"']) {
+  it('prerenders the car search picker, free-entry year/make form, and idle Estimate prompt', () => {
+    for (const text of [
+      'Predict CO₂ and fuel use.',
+      'Find a car',
+      'role="combobox"',
+      'id="fYear"',
+      'type="number"',
+      'list="fMakeList"',
+      'Estimate, not an official NRCan rating.',
+    ]) {
       expect(out).toContain(text)
     }
+    expect(out).not.toContain('Try an example')
+    expect(out).not.toContain('aria-pressed="true"')
+    expect(out).not.toContain('outCity')
+    expect(out).not.toContain('outHwy')
     expect(out).not.toContain('NaN')
   })
 

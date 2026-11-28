@@ -1,23 +1,25 @@
-import { fmt } from '../../lib/carvet'
+import { fmt, fmtSigned } from '../../lib/carvet'
 import type { Prediction } from '../../lib/types'
 import { Co2BandChip } from '../Co2BandChip'
+import { Icon } from '../Icon'
 
 export type ResultState =
+  | { kind: 'idle' }
   | { kind: 'result'; prediction: Prediction }
   | { kind: 'pending' }
-  | { kind: 'empty' }
   | { kind: 'error'; message: string }
 
-export const EMPTY_MESSAGE = 'No estimate available yet for this vehicle.'
-export const ERROR_MESSAGE = 'Something went wrong while estimating. Please try again.'
+export const IDLE_MESSAGE = 'Find a car on the left or enter specs, then click Predict.'
 
 export function ResultsPanel({
   state,
   previous,
+  accuracySummary,
 }: {
   state: ResultState
   /** Last shown prediction, kept (dimmed) while a new one is pending. */
   previous: Prediction | null
+  accuracySummary: string | null
 }) {
   const pending = state.kind === 'pending'
   const shown = state.kind === 'result' ? state.prediction : pending ? previous : null
@@ -34,74 +36,133 @@ export function ResultsPanel({
         <h2 id="resTitle" className="font-headline-sm text-headline-sm">
           Estimate
         </h2>
-        <p id="outVehicle" className="font-body-sm text-body-sm text-tertiary">
-          {shown?.label}
-        </p>
+        {shown?.label && (
+          <p id="outVehicle" className="font-body-sm text-body-sm text-tertiary">
+            {shown.label}
+          </p>
+        )}
       </div>
-      {state.kind === 'empty' || state.kind === 'error' ? (
-        <p className="font-body-sm text-body-sm text-on-surface-variant" role={state.kind === 'error' ? 'alert' : undefined}>
-          {state.kind === 'empty' ? EMPTY_MESSAGE : state.message}
+
+      {state.kind === 'error' ? (
+        <p className="font-body-sm text-body-sm text-error" role="alert">
+          {state.message}
+        </p>
+      ) : !shown ? (
+        <p className="font-body-sm text-body-sm text-on-surface-variant">
+          {pending ? 'Estimating…' : IDLE_MESSAGE}
         </p>
       ) : (
-        <div className={`grid grid-cols-1 md:grid-cols-2 gap-space-md ${pending ? 'opacity-60' : ''}`}>
-          <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-2">
-            <div className="flex justify-between items-start">
-              <span className="eyebrow">CO₂ emissions</span>
-              <span
-                title="Bands: under 100 low · 100–165 moderate · 165–225 elevated · over 225 severe (g/km). Dataset mean 274 g/km."
-              >
-                {shown ? <Co2BandChip gkm={shown.co2} /> : null}
-              </span>
-            </div>
-            <p>
-              <span id="outCo2" className="text-display-mobile md:font-display md:text-display tabular-nums">
-                {shown ? fmt(shown.co2) : '—'}
-              </span>{' '}
-              <span className="font-title text-title text-tertiary">g/km</span>
-            </p>
-            <div className="flex h-2 rounded-full overflow-hidden" aria-hidden="true">
-              <span className="flex-1 bg-band-low"></span>
-              <span className="flex-1 bg-band-moderate"></span>
-              <span className="flex-1 bg-band-elevated"></span>
-              <span className="flex-1 bg-band-severe"></span>
-            </div>
-            <p className="flex justify-between font-label-sm text-label-sm text-tertiary" aria-hidden="true">
-              <span>Low</span>
-              <span>Severe</span>
-            </p>
-          </div>
-          <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-2">
-            <span className="eyebrow">Fuel use</span>
-            <p>
-              <span id="outFuel" className="text-display-mobile md:font-display md:text-display tabular-nums">
-                {shown ? fmt(shown.comb, 1) : '—'}
-              </span>{' '}
-              <span className="font-title text-title text-tertiary">L/100 km</span>
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-white p-2">
-                <span className="eyebrow">City</span>
-                <p>
-                  <span id="outCity" className="font-headline-sm text-headline-sm tabular-nums">
-                    {shown ? fmt(shown.city, 1) : '—'}
-                  </span>{' '}
-                  L/100 km
-                </p>
+        <div className={`flex flex-col gap-space-md ${pending ? 'opacity-60' : ''}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+            <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-2">
+              <div className="flex justify-between items-start">
+                <span className="eyebrow">CO₂ emissions</span>
+                <span
+                  title="Bands: under 100 low · 100–165 moderate · 165–225 elevated · over 225 severe (g/km). Dataset mean 274 g/km."
+                >
+                  <Co2BandChip gkm={shown.co2Gkm} />
+                </span>
               </div>
-              <div className="rounded-lg bg-white p-2">
-                <span className="eyebrow">Highway</span>
-                <p>
-                  <span id="outHwy" className="font-headline-sm text-headline-sm tabular-nums">
-                    {shown ? fmt(shown.hwy, 1) : '—'}
-                  </span>{' '}
-                  L/100 km
-                </p>
+              <p>
+                <span id="outCo2" className="text-display-mobile md:font-display md:text-display tabular-nums">
+                  {fmt(shown.co2Gkm)}
+                </span>{' '}
+                <span className="font-title text-title text-tertiary">g/km</span>
+              </p>
+              <div className="flex h-2 rounded-full overflow-hidden" aria-hidden="true">
+                <span className="flex-1 bg-band-low"></span>
+                <span className="flex-1 bg-band-moderate"></span>
+                <span className="flex-1 bg-band-elevated"></span>
+                <span className="flex-1 bg-band-severe"></span>
               </div>
+              <p className="flex justify-between font-label-sm text-label-sm text-tertiary" aria-hidden="true">
+                <span>Low</span>
+                <span>Severe</span>
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col justify-between gap-2">
+              <span className="eyebrow">Combined fuel use</span>
+              <p>
+                <span id="outFuel" className="text-display-mobile md:font-display md:text-display tabular-nums">
+                  {fmt(shown.fuelL100km, 2)}
+                </span>{' '}
+                <span className="font-title text-title text-tertiary">L/100 km</span>
+              </p>
+              <p className="font-label-sm text-label-sm text-tertiary">
+                Combined city &amp; highway estimate
+              </p>
             </div>
           </div>
+
+          {shown.official && (
+            <div className="rounded-xl border border-slate-200 bg-surface p-space-md flex flex-col gap-2">
+              <span className="eyebrow">Official rating vs predicted</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-lg bg-white p-3 border border-slate-100">
+                  <span className="eyebrow">Combined fuel</span>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                    Official:{' '}
+                    <strong className="font-code text-on-surface tabular-nums">
+                      {fmt(shown.official.fuelL100km, 1)} L/100 km
+                    </strong>
+                  </p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    Predicted:{' '}
+                    <strong className="font-code text-on-surface tabular-nums">
+                      {fmt(shown.fuelL100km, 2)} L/100 km
+                    </strong>{' '}
+                    <span className="font-code text-code text-tertiary">
+                      ({fmtSigned(shown.fuelL100km - shown.official.fuelL100km, 2)})
+                    </span>
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-3 border border-slate-100">
+                  <span className="eyebrow">CO₂ emissions</span>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                    Official:{' '}
+                    <strong className="font-code text-on-surface tabular-nums">
+                      {fmt(shown.official.co2Gkm)} g/km
+                    </strong>
+                  </p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    Predicted:{' '}
+                    <strong className="font-code text-on-surface tabular-nums">
+                      {fmt(shown.co2Gkm)} g/km
+                    </strong>{' '}
+                    <span className="font-code text-code text-tertiary">
+                      ({fmtSigned(shown.co2Gkm - shown.official.co2Gkm)})
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {shown.warnings.length > 0 && (
+            <ul className="flex flex-col gap-2" aria-label="Prediction notes">
+              {shown.warnings.map((w, idx) => (
+                <li
+                  key={`${w.field}-${w.code}-${idx}`}
+                  className="rounded-lg bg-surface-container-low border border-slate-200 px-3 py-2 flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant"
+                >
+                  <Icon name="triangle-alert" className="text-band-elevated mt-0.5" />
+                  <span>{w.msg}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
-      <p className="font-label-sm text-label-sm text-tertiary">Estimate, not an official NRCan rating.</p>
+
+      <div className="flex flex-col gap-1">
+        {accuracySummary && (
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            <strong className="font-semibold text-on-surface">How accurate is this?</strong> {accuracySummary}
+          </p>
+        )}
+        <p className="font-label-sm text-label-sm text-tertiary">Estimate, not an official NRCan rating.</p>
+      </div>
     </section>
   )
 }
