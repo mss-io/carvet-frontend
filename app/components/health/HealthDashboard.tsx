@@ -144,8 +144,7 @@ export function HealthDashboard({
 
       {/* [Overall status] */}
       <section
-        aria-live="polite"
-        aria-busy={state === 'checking'}
+        aria-label="Overall status"
         className={`relative overflow-hidden rounded-xl shadow-lg p-space-lg md:p-space-xl ${HERO[state]}`}
       >
         <div
@@ -164,8 +163,11 @@ export function HealthDashboard({
               )}
             </span>
             <div className="flex flex-col gap-1">
-              <h2 className="font-headline-lg text-headline-lg">{copy.title}</h2>
-              <p className="font-body-md text-body-md opacity-90">{copy.text}</p>
+              {/* Only the status copy is live; the per-second countdown below would be re-announced every tick. */}
+              <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-1">
+                <h2 className="font-headline-lg text-headline-lg">{copy.title}</h2>
+                <p className="font-body-md text-body-md opacity-90">{copy.text}</p>
+              </div>
               <p className="font-code text-code opacity-80 mt-1">
                 {latest ? `Last checked ${formatClock(latest.at)}` : 'Waiting for the first check'}
                 {secondsToNext !== null && latest && ` · next in ${secondsToNext}s`}

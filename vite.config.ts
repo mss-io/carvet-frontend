@@ -16,7 +16,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://10.100.10.105:30001',
+        // Shared dev backend by default; `API_ORIGIN=http://localhost:8000 npm run dev` for a local one.
+        target: process.env.API_ORIGIN || 'http://10.100.10.105:30001',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

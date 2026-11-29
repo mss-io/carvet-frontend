@@ -67,6 +67,13 @@ describe('HealthDashboard', () => {
     expect(html).toContain('Degraded service')
     expect(html).toContain('Mismatch')
   })
+  it('keeps the per-second countdown out of the live region', () => {
+    const html = render()
+    const live = /<div aria-live="polite"[^>]*>(.*?)<\/div>/.exec(html)?.[1] ?? ''
+    expect(live).toContain('All systems operational')
+    expect(live).not.toContain('next in')
+    expect((html.match(/aria-live=/g) ?? []).length).toBe(1)
+  })
   it('shows a rate-limit state instead of an outage on 429', () => {
     const raw = { detail: [{ loc: [], msg: 'Too many requests.', type: 'rate_limited' }] }
     const html = render({ history: [{ at: 1_000, latencyMs: 20, httpStatus: 429, payload: parseHealth(raw), raw }] })

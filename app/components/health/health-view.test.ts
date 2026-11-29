@@ -95,6 +95,11 @@ describe('buildChecks', () => {
     const rows = buildChecks(sample(null, { httpStatus: 0 }))
     expect(rows[0]).toMatchObject({ state: 'fail', value: 'No response' })
   })
+  it('shows an HTTP error status as a component problem so the list matches the hero', () => {
+    const s = sample(healthy, { httpStatus: 503 })
+    expect(buildChecks(s)[0]).toMatchObject({ state: 'warn', value: 'ok · HTTP 503' })
+    expect(overallState(s)).toBe('degraded')
+  })
   it('warns when the report has no status field', () => {
     expect(buildChecks(sample({ db: 'ok' }))[0]).toMatchObject({ state: 'warn', value: 'Not reported' })
   })
@@ -140,6 +145,8 @@ describe('history', () => {
     ]
     const s = summarize(h)
     expect(s).toMatchObject({ min: 100, avg: 200, max: 300 })
+    // A fast Worker 429 (no health report) is not an API round trip.
+    expect(summarize([...h, sample({ detail: [] }, { httpStatus: 429, latencyMs: 5 })])).toMatchObject({ min: 100, avg: 200 })
     expect(s.successRate).toBeCloseTo(2 / 3)
     expect(summarize([])).toEqual({ min: null, avg: null, max: null, successRate: null })
   })

@@ -28,7 +28,25 @@ export default function Health() {
   const [metaUnavailable, setMetaUnavailable] = useState(false)
   // At most one health request at a time, so a hung request can never stack up polls.
   const inFlight = useRef(false)
+  const metaInFlight = useRef(false)
   const alive = useRef(false)
+
+  function loadMeta() {
+    if (metaInFlight.current) return
+    metaInFlight.current = true
+    fetchMeta()
+      .then((m) => {
+        if (!alive.current) return
+        setApiMeta(m)
+        setMetaUnavailable(false)
+      })
+      .catch(() => {
+        if (alive.current) setMetaUnavailable(true)
+      })
+      .finally(() => {
+        metaInFlight.current = false
+      })
+  }
 
   async function check() {
     if (inFlight.current) return
@@ -55,14 +73,8 @@ export default function Health() {
   useEffect(() => {
     alive.current = true
     void check()
-    // Model details change only on redeploy, so fetch them once.
-    fetchMeta()
-      .then((m) => {
-        if (alive.current) setApiMeta(m)
-      })
-      .catch(() => {
-        if (alive.current) setMetaUnavailable(true)
-      })
+    // Model details change only on redeploy, so fetch them once (retried below if that fails).
+    loadMeta()
     // A 1 s clock drives the uptime counter, the countdown and the auto-refresh decision.
     // Coming back to a hidden tab updates it at once, so a stale report is re-checked right away.
     const tick = () => setNow(Date.now())
@@ -74,6 +86,12 @@ export default function Health() {
       document.removeEventListener('visibilitychange', tick)
     }
   }, [])
+
+  // If model details failed to load, retry after the next health check that got a report back.
+  const latestHasReport = history.at(-1)?.payload != null
+  useEffect(() => {
+    if (metaUnavailable && apiMeta === null && latestHasReport) loadMeta()
+  }, [lastAt, metaUnavailable, apiMeta, latestHasReport])
 
   useEffect(() => {
     if (isCheckDue({ autoRefresh, checking, hidden: document.hidden, lastAt, now, intervalMs: REFRESH_MS })) void check()

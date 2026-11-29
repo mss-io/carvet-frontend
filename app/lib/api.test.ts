@@ -275,6 +275,20 @@ describe("fetchHealth", () => {
     expect(html).toEqual({ httpStatus: 502, body: null, latencyMs: 0 });
   });
 
+  it("still checks health on engines without AbortSignal.timeout", async () => {
+    const { fetchHealth } = await import("./api");
+    const original = AbortSignal.timeout;
+    // @ts-expect-error simulate an older engine
+    AbortSignal.timeout = undefined;
+    try {
+      const ok = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }));
+      expect(await fetchHealth(ok, () => 0)).toEqual({ httpStatus: 200, body: { status: "ok" }, latencyMs: 0 });
+      expect(ok.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      AbortSignal.timeout = original;
+    }
+  });
+
   it("gives up on a backend that never answers", async () => {
     const { fetchHealth } = await import("./api");
     const hang: typeof fetch = (_input, init) =>

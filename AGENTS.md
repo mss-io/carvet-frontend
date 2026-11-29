@@ -9,7 +9,7 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
 ## Commands
 
 - Install: `npm install`
-- Dev: `npm run dev` (proxies `/api/*` to `http://10.100.10.105:30001` via `vite.config.ts`)
+- Dev: `npm run dev` (proxies `/api/*` to `$API_ORIGIN`, default `http://10.100.10.105:30001`, via `vite.config.ts`; `API_ORIGIN=http://localhost:8000 npm run dev` for a local backend)
 - Build: `npm run build`
 - Test: `npm test` (runs `app/**/*.test.{ts,tsx}` and `worker/**/*.test.ts`)
 - Lint: `npm run lint`

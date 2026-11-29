@@ -27,16 +27,17 @@ In the backend repository (see its `docs/local-mac.md` or `docs/local-windows.md
 CARVET_ADMIN_HOST=localhost uv run uvicorn app.main:app --reload
 ```
 
-This serves the API on `http://localhost:8000`. The dev config (`vite.config.ts`, `.dev.vars`) points at the shared dev backend `http://10.100.10.105:30001`; change it to `http://localhost:8000` to use a local backend instead.
+This serves the API on `http://localhost:8000`. Without a local backend, the dev setup defaults to the shared dev backend at `http://10.100.10.105:30001`.
 
 ### 2. Run the frontend dev server (Vite proxy)
 
 ```sh
 npm install
-npm run dev
+npm run dev                                  # shared dev backend
+API_ORIGIN=http://localhost:8000 npm run dev # local backend from step 1
 ```
 
-`vite.config.ts` proxies `/api/*` to `http://10.100.10.105:30001` (stripping `/api`), so the app calls the same `/api/*` paths as in production with no CORS needed.
+`vite.config.ts` proxies `/api/*` to `API_ORIGIN` (default `http://10.100.10.105:30001`, stripping `/api`), so the app calls the same `/api/*` paths as in production with no CORS needed.
 
 ### 3. Preview with the real Cloudflare Worker (`wrangler dev`)
 
@@ -60,7 +61,7 @@ This builds the static site and runs `worker/index.ts` locally on `http://localh
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | React Router dev server (`http://localhost:5173`, proxies `/api/*` → `http://10.100.10.105:30001`) |
+| `npm run dev` | React Router dev server (`http://localhost:5173`, proxies `/api/*` → `$API_ORIGIN`, default `http://10.100.10.105:30001`) |
 | `npm run build` | Generate route types, typecheck, prerender to `build/client`, create `404.html` |
 | `npm run preview` | Build, then serve static assets + Worker with `wrangler dev` (`http://localhost:8787`) |
 | `npm run deploy` | `wrangler deploy` (used by Cloudflare; do not run casually) |

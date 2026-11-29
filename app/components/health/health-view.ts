@@ -60,7 +60,7 @@ export function overallState(sample: HealthSample | null): OverallState {
   if (!sample) return 'checking'
   if (!sample.payload) return sample.httpStatus === 429 ? 'limited' : 'down'
   const problem = buildChecks(sample).some((c) => c.state === 'warn' || c.state === 'fail')
-  return problem || sample.httpStatus >= 400 ? 'degraded' : 'operational'
+  return problem ? 'degraded' : 'operational'
 }
 
 export const STATE_COPY: Record<OverallState, { title: string; text: string }> = {
@@ -122,8 +122,9 @@ function apiRow(sample: HealthSample | null): Pick<CheckRow, 'state' | 'value'> 
     if (sample.httpStatus === 429) return { state: 'unknown', value: 'Rate limited' }
     return { state: 'fail', value: sample.httpStatus === 0 ? 'No response' : `HTTP ${sample.httpStatus}` }
   }
-  if (p.status === null) return { state: 'warn', value: 'Not reported' }
-  return { state: isOk(p.status) ? 'ok' : 'warn', value: p.status }
+  const http = sample.httpStatus >= 400 ? ` · HTTP ${sample.httpStatus}` : ''
+  if (p.status === null) return { state: 'warn', value: `Not reported${http}` }
+  return { state: isOk(p.status) && !http ? 'ok' : 'warn', value: `${p.status}${http}` }
 }
 
 export function formatCount(n: number): string {
@@ -189,7 +190,12 @@ export interface LatencySummary {
 }
 
 export function summarize(history: readonly HealthSample[]): LatencySummary {
-  const lat = history.map((s) => s.latencyMs).filter((v): v is number => v !== null)
+  // Only round trips that came back with a health report reflect API latency; a Worker
+  // 429 or proxy error answers in a few ms and would drag Min and Avg down.
+  const lat = history
+    .filter((s) => s.payload !== null)
+    .map((s) => s.latencyMs)
+    .filter((v): v is number => v !== null)
   // Rate-limited checks say nothing about the API itself, so they do not count either way.
   const judged = history.filter((s) => overallState(s) !== 'limited')
   const ok = judged.filter((s) => overallState(s) === 'operational').length

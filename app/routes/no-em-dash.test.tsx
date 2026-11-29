@@ -59,7 +59,7 @@ describe('no em-dashes in UI prose', () => {
     ['Predict', () => <MemoryRouter><Predict /></MemoryRouter>],
     ['Compare', () => <MemoryRouter><Compare /></MemoryRouter>],
     ['SiteHeader', () => <MemoryRouter initialEntries={['/compare']}><SiteHeader /></MemoryRouter>],
-    ['SiteFooter', () => <SiteFooter />],
+    ['SiteFooter', () => <MemoryRouter><SiteFooter /></MemoryRouter>],
     ['Health', () => <HealthDashboard {...healthProps} />],
     ['Health with model', () => <HealthDashboard {...healthProps} meta={sampleMeta} />],
     [
