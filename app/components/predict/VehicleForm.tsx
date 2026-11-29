@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import type { FieldError, VehicleSpec } from '../../lib/types'
 import { Icon } from '../Icon'
 import type { FormOptions } from './meta-options'
-import type { FormValues } from './picker-state'
+import { shouldAcceptYearEdit, type FormValues } from './picker-state'
 
 export type { FormValues }
 
@@ -45,6 +45,7 @@ export function VehicleForm({
   formError,
   onChange,
   onApplyHint,
+  onReset,
   onSubmit,
 }: {
   values: FormValues
@@ -55,6 +56,7 @@ export function VehicleForm({
   formError: string | null
   onChange: (patch: Partial<FormValues>) => void
   onApplyHint: (field: keyof VehicleSpec, hint: string) => void
+  onReset: () => void
   onSubmit: () => void
 }) {
   function submit(e: FormEvent) {
@@ -71,9 +73,18 @@ export function VehicleForm({
 
   return (
     <section className="card flex flex-col gap-space-md" aria-labelledby="formTitle">
-      <h2 id="formTitle" className="font-headline-sm text-headline-sm">
-        Your vehicle
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="formTitle" className="font-headline-sm text-headline-sm">
+          Your vehicle
+        </h2>
+        <button
+          type="button"
+          className="font-label-md text-label-md text-tertiary hover:text-on-surface flex items-center gap-1"
+          onClick={onReset}
+        >
+          Reset
+        </button>
+      </div>
 
       {metaUnavailable && (
         <p className="font-body-sm text-body-sm text-tertiary flex items-center gap-1.5">
@@ -99,15 +110,20 @@ export function VehicleForm({
             />
             <input
               id="fYear"
-              type="number"
-              min={options.yearRange.min}
-              max={options.yearRange.max}
-              step="1"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
               className={`field w-28 font-code ${fieldErrors.year ? 'border-error' : ''}`}
               aria-invalid={fieldErrors.year ? true : undefined}
               aria-describedby={fieldErrors.year ? 'errYear' : undefined}
               value={values.year}
-              onChange={(e) => onChange({ year: e.target.value })}
+              onChange={(e) => {
+                const isPaste =
+                  'inputType' in e.nativeEvent && (e.nativeEvent as InputEvent).inputType === 'insertFromPaste'
+                if (shouldAcceptYearEdit(values.year, e.target.value, isPaste)) {
+                  onChange({ year: e.target.value })
+                }
+              }}
             />
           </div>
           <FieldErrorBlock id="errYear" field="year" error={fieldErrors.year} onApplyHint={onApplyHint} />
@@ -170,10 +186,9 @@ export function VehicleForm({
             <div className="relative">
               <input
                 id="fEngine"
-                type="number"
-                min={options.engineRange.min}
-                max={options.engineRange.max}
-                step="0.1"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 className={`field pr-10 font-code ${fieldErrors.engine ? 'border-error' : ''}`}
                 aria-invalid={fieldErrors.engine ? true : undefined}
                 aria-describedby={fieldErrors.engine ? 'errEngine' : undefined}

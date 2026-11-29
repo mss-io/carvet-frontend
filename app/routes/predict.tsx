@@ -5,7 +5,8 @@ import {
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
-  validateNumericInputs,
+  specToFormValues,
+  validateVehicleForm,
   variantToFormValues,
   type FormValues,
 } from '../components/predict/picker-state'
@@ -38,6 +39,7 @@ function scrollResultsIfOffscreen() {
 export default function Predict() {
   const [values, setValues] = useState<FormValues>(DEFAULT_FORM_VALUES)
   const [picked, setPicked] = useState<VehicleVariant | null>(null)
+  const [pickerResetKey, setPickerResetKey] = useState(0)
   const [km, setKm] = useState('20000')
   const [price, setPrice] = useState('1.65')
 
@@ -54,7 +56,7 @@ export default function Predict() {
   const formOptions = buildFormOptions(apiMeta, stats)
 
   async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null, shouldScroll: boolean) {
-    const { spec, errors: localErrors } = validateNumericInputs(formValues)
+    const { spec, errors: localErrors } = validateVehicleForm(formValues, formOptions)
     if (!spec) {
       setFieldErrors(localErrors)
       setFormError(null)
@@ -77,7 +79,7 @@ export default function Predict() {
       if (!guard.isLatest(id)) return
       setState({ kind: 'result', prediction })
       setPrevious(prediction)
-      setResultSnapshot({ values: formValues, model: matched ? matched.model : null })
+      setResultSnapshot({ values: specToFormValues(spec), model: matched ? matched.model : null })
       if (shouldScroll) scrollResultsIfOffscreen()
     } catch (err) {
       if (!guard.isLatest(id)) return
@@ -177,6 +179,18 @@ export default function Predict() {
     }
   }
 
+  function handleReset() {
+    guard.next()
+    setPickerResetKey((k) => k + 1)
+    setValues(DEFAULT_FORM_VALUES)
+    setPicked(null)
+    setFieldErrors({})
+    setFormError(null)
+    if (state.kind === 'pending') {
+      setState(previous ? { kind: 'result', prediction: previous } : { kind: 'idle' })
+    }
+  }
+
   function submit() {
     void runPrediction(values, picked, true)
   }
@@ -203,6 +217,7 @@ export default function Predict() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         <div className="lg:col-span-5 flex flex-col gap-space-lg">
           <CarSearchPicker
+            key={pickerResetKey}
             fuelLabels={formOptions.fuelLabels}
             picked={picked}
             onPickVariant={handlePickVariant}
@@ -217,6 +232,7 @@ export default function Predict() {
             formError={formError}
             onChange={edit}
             onApplyHint={applyHint}
+            onReset={handleReset}
             onSubmit={submit}
           />
         </div>

@@ -37,6 +37,13 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
   const [variantGuard] = useState(createLatestGuard)
 
   useEffect(() => {
+    return () => {
+      searchGuard.next()
+      variantGuard.next()
+    }
+  }, [searchGuard, variantGuard])
+
+  useEffect(() => {
     const trimmed = query.trim()
     if (trimmed.length < 2) {
       searchGuard.next()
