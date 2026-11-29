@@ -12,8 +12,10 @@ import {
   formatLatency,
   formatPercent,
   formatUptime,
+  formatVersion,
   liveUptime,
   overallState,
+  resolveBackendVersion,
   summarize,
   type CheckRow,
   type HealthSample,
@@ -110,6 +112,8 @@ export function HealthDashboard({
   const padding = Math.max(0, HISTORY_LIMIT - history.length)
   const uptime = now === null ? null : liveUptime(latest, now)
   const secondsToNext = nextAt !== null && now !== null ? Math.max(0, Math.ceil((nextAt - now) / 1000)) : null
+  const backendVersion = resolveBackendVersion(p, meta)
+  const frontendVersion = formatVersion(appVersion) ?? appVersion
 
   return (
     <>
@@ -331,7 +335,10 @@ export function HealthDashboard({
         </pre>
       </details>
 
-      <p className="font-code text-code text-tertiary text-center">CarVet frontend v{appVersion}</p>
+      <p className="font-code text-code text-tertiary text-center">
+        CarVet frontend {frontendVersion}
+        {backendVersion && ` · Backend ${backendVersion}`}
+      </p>
     </>
   )
 }

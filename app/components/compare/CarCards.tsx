@@ -45,7 +45,7 @@ export function CarCards({
         </p>
         {readyForQuickStart && (
           <button type="button" className="btn-secondary" onClick={onQuickStart}>
-            Try RAV4 vs Civic
+            Try G 63 vs Chiron
           </button>
         )}
       </div>
@@ -61,7 +61,7 @@ export function CarCards({
           <div className="flex flex-wrap items-center gap-1.5">
             {win && (
               <span className="chip chip-low">
-                <Icon name="leaf" /> Greenest
+                <Icon name="leaf" /> Lower CO₂
               </span>
             )}
             {r.predicted && (

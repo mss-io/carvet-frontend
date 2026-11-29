@@ -118,10 +118,10 @@ export default function Compare() {
 
   function handleQuickStart() {
     if (!catalog) return
-    const rav4 = searchCompareCatalog(catalog, 'toyota rav4', 1)[0]
-    const civic = searchCompareCatalog(catalog, 'honda civic', 1)[0]
+    const g63 = searchCompareCatalog(catalog, 'mercedes-benz amg g 63 4x4 squared suv', 1)[0]
+    const chiron = searchCompareCatalog(catalog, 'bugatti chiron super sport', 1)[0]
     const picks: CompareVehicle[] = []
-    for (const group of [rav4, civic]) {
+    for (const group of [g63, chiron]) {
       if (!group) continue
       const first = group.byYear.get(group.years[0])?.[0]
       if (first) picks.push(first)

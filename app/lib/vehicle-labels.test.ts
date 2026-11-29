@@ -13,9 +13,9 @@ describe("vehicle labels", () => {
     expect(fuelLabel("Q")).toBe("Q");
   });
   it("maps class to image", () => {
-    expect(carImage("Pickup truck: Standard")).toBe("/img/car-pickup.svg");
-    expect(carImage("Sport utility vehicle: Small")).toBe("/img/car-suv.svg");
-    expect(carImage("Minivan")).toBe("/img/car-van.svg");
-    expect(carImage("Mid-size")).toBe("/img/car-sedan.svg");
+    expect(carImage("Pickup truck: Standard")).toBe("/img/car-pickup.png");
+    expect(carImage("Sport utility vehicle: Small")).toBe("/img/car-suv.png");
+    expect(carImage("Minivan")).toBe("/img/car-van.png");
+    expect(carImage("Mid-size")).toBe("/img/car-sedan.png");
   });
 });

@@ -2,6 +2,7 @@
 
 export interface HealthPayload {
   status: string | null
+  version: string | null
   modelVersion: string | null
   modelShaOk: boolean | null
   searchRows: number | null
@@ -40,6 +41,7 @@ export function parseHealth(body: unknown): HealthPayload | null {
   const b = body as Record<string, unknown>
   const payload: HealthPayload = {
     status: str(b.status),
+    version: str(b.version),
     modelVersion: str(b.model_version),
     modelShaOk: bool(b.model_sha256_ok),
     searchRows: num(b.search_rows),
@@ -115,6 +117,19 @@ export function buildChecks(sample: HealthSample | null): CheckRow[] {
   return [api, db, model, search]
 }
 
+export function formatVersion(version: string | null | undefined): string | null {
+  const clean = str(version)
+  if (!clean) return null
+  return clean.startsWith('v') || clean.startsWith('V') ? `v${clean.slice(1)}` : `v${clean}`
+}
+
+export function resolveBackendVersion(
+  payload: HealthPayload | null,
+  meta: { version?: string } | null,
+): string | null {
+  return formatVersion(payload?.version ?? meta?.version)
+}
+
 function apiRow(sample: HealthSample | null): Pick<CheckRow, 'state' | 'value'> {
   if (!sample) return { state: 'unknown', value: 'Pending' }
   const p = sample.payload
@@ -122,9 +137,11 @@ function apiRow(sample: HealthSample | null): Pick<CheckRow, 'state' | 'value'> 
     if (sample.httpStatus === 429) return { state: 'unknown', value: 'Rate limited' }
     return { state: 'fail', value: sample.httpStatus === 0 ? 'No response' : `HTTP ${sample.httpStatus}` }
   }
-  const http = sample.httpStatus >= 400 ? ` · HTTP ${sample.httpStatus}` : ''
-  if (p.status === null) return { state: 'warn', value: `Not reported${http}` }
-  return { state: isOk(p.status) && !http ? 'ok' : 'warn', value: `${p.status}${http}` }
+  const ver = formatVersion(p.version)
+  const http = sample.httpStatus >= 400 ? `HTTP ${sample.httpStatus}` : null
+  const parts = (head: string) => [head, ver, http].filter(Boolean).join(' · ')
+  if (p.status === null) return { state: 'warn', value: parts('Not reported') }
+  return { state: isOk(p.status) && !http ? 'ok' : 'warn', value: parts(p.status) }
 }
 
 export function formatCount(n: number): string {

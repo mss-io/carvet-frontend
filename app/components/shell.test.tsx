@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { version } from '../../package.json'
 import { Co2BandChip } from './Co2BandChip'
 import { Icon } from './Icon'
 import { SiteFooter } from './SiteFooter'
@@ -45,6 +46,9 @@ describe('SiteFooter', () => {
   })
   it('links to the status page with a client-side route', () => {
     expect(html(<MemoryRouter><SiteFooter /></MemoryRouter>)).toContain('href="/health"')
+  })
+  it('shows the frontend version number', () => {
+    expect(html(<MemoryRouter><SiteFooter /></MemoryRouter>)).toContain(`v${version}`)
   })
 })
 

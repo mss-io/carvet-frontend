@@ -119,7 +119,7 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
                 label: `${r.year} ${r.make} ${r.model}`,
                 value: r.co2,
                 color: isWinner ? GREEN : GREY,
-                badge: isWinner ? 'Lowest' : undefined,
+                badge: isWinner ? 'Lower' : undefined,
               }
             })}
           />

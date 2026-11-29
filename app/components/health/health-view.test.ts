@@ -6,16 +6,19 @@ import {
   isCheckDue,
   formatLatency,
   formatUptime,
+  formatVersion,
   liveUptime,
   overallState,
   parseHealth,
   pushSample,
+  resolveBackendVersion,
   summarize,
   type HealthSample,
 } from './health-view'
 
 const healthy = {
   status: 'ok',
+  version: '1.0.2',
   model_version: 'v1',
   model_sha256_ok: true,
   search_rows: 29181,
@@ -31,6 +34,7 @@ describe('parseHealth', () => {
   it('maps the API payload', () => {
     expect(parseHealth(healthy)).toEqual({
       status: 'ok',
+      version: '1.0.2',
       modelVersion: 'v1',
       modelShaOk: true,
       searchRows: 29181,
@@ -84,11 +88,15 @@ describe('buildChecks', () => {
   it('reports all four components for a healthy payload', () => {
     const rows = buildChecks(sample(healthy))
     expect(rows.map((r) => [r.key, r.state, r.value])).toEqual([
-      ['api', 'ok', 'ok'],
+      ['api', 'ok', 'ok · v1.0.2'],
       ['db', 'ok', 'ok'],
       ['model', 'ok', 'Verified'],
       ['search', 'ok', '29,181 rows'],
     ])
+  })
+  it('omits the version suffix when the payload does not report one', () => {
+    const { version: _v, ...withoutVersion } = healthy
+    expect(buildChecks(sample(withoutVersion))[0]).toMatchObject({ state: 'ok', value: 'ok' })
   })
   it('marks everything unknown while pending and the API failed when unreachable', () => {
     expect(buildChecks(null).every((r) => r.state === 'unknown')).toBe(true)
@@ -97,7 +105,7 @@ describe('buildChecks', () => {
   })
   it('shows an HTTP error status as a component problem so the list matches the hero', () => {
     const s = sample(healthy, { httpStatus: 503 })
-    expect(buildChecks(s)[0]).toMatchObject({ state: 'warn', value: 'ok · HTTP 503' })
+    expect(buildChecks(s)[0]).toMatchObject({ state: 'warn', value: 'ok · v1.0.2 · HTTP 503' })
     expect(overallState(s)).toBe('degraded')
   })
   it('warns when the report has no status field', () => {
@@ -128,6 +136,16 @@ describe('formatting', () => {
   it('advances uptime from the last report', () => {
     expect(liveUptime(sample(healthy), 1_000_000 + 5_000)).toBe(11087)
     expect(liveUptime(null, 0)).toBeNull()
+  })
+  it('formats and resolves backend versions cleanly', () => {
+    expect(formatVersion('1.0.2')).toBe('v1.0.2')
+    expect(formatVersion('v1.0.2')).toBe('v1.0.2')
+    expect(formatVersion('V2.0.0')).toBe('v2.0.0')
+    expect(formatVersion('  ')).toBeNull()
+    expect(formatVersion(null)).toBeNull()
+    expect(resolveBackendVersion(parseHealth(healthy), { version: '1.0.1' })).toBe('v1.0.2')
+    expect(resolveBackendVersion(null, { version: '1.0.1' })).toBe('v1.0.1')
+    expect(resolveBackendVersion(null, null)).toBeNull()
   })
 })
 
