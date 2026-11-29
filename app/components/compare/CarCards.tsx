@@ -61,7 +61,7 @@ export function CarCards({
           <div className="flex flex-wrap items-center gap-1.5">
             {win && (
               <span className="chip chip-low">
-                <Icon name="leaf" /> Greenest
+                <Icon name="leaf" /> Lower CO₂
               </span>
             )}
             {r.predicted && (
