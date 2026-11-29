@@ -45,7 +45,7 @@ export function CarCards({
         </p>
         {readyForQuickStart && (
           <button type="button" className="btn-secondary" onClick={onQuickStart}>
-            Try RAV4 vs Civic
+            Try G 63 vs Chiron
           </button>
         )}
       </div>
