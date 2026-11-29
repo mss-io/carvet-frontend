@@ -4,10 +4,11 @@ import type { VehicleVariant } from '../../lib/types'
 import {
   buildCompareHref,
   DEFAULT_FORM_VALUES,
+  findClosestMake,
   formMatchesVariant,
   nextActiveIndex,
   sortYearsDescending,
-  validateNumericInputs,
+  validateVehicleForm,
   variantToFormValues,
 } from './picker-state'
 
@@ -58,24 +59,68 @@ describe('formMatchesVariant', () => {
   })
 })
 
-describe('validateNumericInputs', () => {
-  it('accepts out-of-range integer year 2027 so backend validation returns the range error', () => {
-    const { spec, errors } = validateNumericInputs({ ...DEFAULT_FORM_VALUES, year: '2027' })
-    expect(errors).toEqual({})
-    expect(spec).toMatchObject({ year: 2027, engine: 2.5, cyl: 4 })
+describe('findClosestMake', () => {
+  const makes = ['Toyota', 'Honda', 'Ford', 'Hyundai', 'Mazda']
+
+  it('finds typo and prefix matches within edit distance 2 and returns undefined for gibberish', () => {
+    expect(findClosestMake('Toyta', makes)).toBe('Toyota')
+    expect(findClosestMake('hond', makes)).toBe('Honda')
+    expect(findClosestMake('asdfasdgf', makes)).toBeUndefined()
+    expect(findClosestMake('', makes)).toBeUndefined()
+  })
+})
+
+describe('validateVehicleForm', () => {
+  const opts = {
+    yearRange: { min: 1995, max: 2026 },
+    engineRange: { min: 0.8, max: 8.4 },
+    makes: [
+      { value: 'Toyota', label: 'Toyota', lowData: false },
+      { value: 'Honda', label: 'Honda', lowData: false },
+    ],
+  }
+
+  it('accepts valid inclusive boundaries, trims whitespace, and normalizes make casing', () => {
+    const low = validateVehicleForm({ ...DEFAULT_FORM_VALUES, year: ' 1995 ', engine: ' 0.8 ', make: ' toyota ' }, opts)
+    expect(low.errors).toEqual({})
+    expect(low.spec).toMatchObject({ year: 1995, engine: 0.8, make: 'Toyota' })
+
+    const high = validateVehicleForm({ ...DEFAULT_FORM_VALUES, year: '2026', engine: '8.4', make: 'Honda' }, opts)
+    expect(high.errors).toEqual({})
+    expect(high.spec).toMatchObject({ year: 2026, engine: 8.4, make: 'Honda' })
   })
 
-  it('rejects blank, non-numeric, or fractional years and invalid engine sizes locally', () => {
-    for (const badYear of ['', '   ', 'abc', '2026.5']) {
-      const res = validateNumericInputs({ ...DEFAULT_FORM_VALUES, year: badYear })
+  it('rejects out-of-range, blank, fractional, negative, or non-numeric years', () => {
+    for (const badYear of ['', '   ', 'abc', '$2020', '2e3', '2026.5', '-2020', '1994', '2027', '202222']) {
+      const res = validateVehicleForm({ ...DEFAULT_FORM_VALUES, year: badYear }, opts)
       expect(res.spec).toBeNull()
       expect(res.errors.year?.field).toBe('year')
     }
-    for (const badEngine of ['', '   ', 'xyz']) {
-      const res = validateNumericInputs({ ...DEFAULT_FORM_VALUES, engine: badEngine })
+  })
+
+  it('rejects out-of-range, blank, negative, or non-numeric engine sizes', () => {
+    for (const badEngine of ['', '   ', 'xyz', '$50k', '1e2', '-2', '0', '0.7', '8.5']) {
+      const res = validateVehicleForm({ ...DEFAULT_FORM_VALUES, engine: badEngine }, opts)
       expect(res.spec).toBeNull()
       expect(res.errors.engine?.field).toBe('engine')
     }
+  })
+
+  it('rejects empty or unknown make and attaches a hint for close typos', () => {
+    const empty = validateVehicleForm({ ...DEFAULT_FORM_VALUES, make: '   ' }, opts)
+    expect(empty.spec).toBeNull()
+    expect(empty.errors.make?.field).toBe('make')
+    expect(empty.errors.make?.hint).toBeUndefined()
+
+    const typo = validateVehicleForm({ ...DEFAULT_FORM_VALUES, make: 'Toyta' }, opts)
+    expect(typo.spec).toBeNull()
+    expect(typo.errors.make?.field).toBe('make')
+    expect(typo.errors.make?.hint).toBe('Toyota')
+
+    const junk = validateVehicleForm({ ...DEFAULT_FORM_VALUES, make: 'asdfasdgf' }, opts)
+    expect(junk.spec).toBeNull()
+    expect(junk.errors.make?.field).toBe('make')
+    expect(junk.errors.make?.hint).toBeUndefined()
   })
 })
 

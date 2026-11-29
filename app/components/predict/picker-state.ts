@@ -1,4 +1,5 @@
 import type { FieldError, FuelCode, Prediction, VehicleSpec, VehicleVariant } from '../../lib/types'
+import type { FormOptions } from './meta-options'
 
 export interface FormValues {
   year: string
@@ -49,6 +50,125 @@ export function formMatchesVariant(values: FormValues, variant: VehicleVariant |
     values.trans === variant.trans &&
     values.fuel === variant.fuel
   )
+}
+
+const INT_PATTERN = /^\d+$/
+const DECIMAL_PATTERN = /^\d+(?:\.\d+)?$/
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length
+  const n = b.length
+  let prev = Array.from({ length: n + 1 }, (_, j) => j)
+  let curr = new Array<number>(n + 1)
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
+    }
+    const tmp = prev
+    prev = curr
+    curr = tmp
+  }
+  return prev[n]
+}
+
+export function findClosestMake(input: string, makes: readonly string[]): string | undefined {
+  const needle = input.trim().toLowerCase()
+  if (!needle) return undefined
+
+  if (needle.length >= 2) {
+    const prefixHit = makes.find((m) => m.toLowerCase().startsWith(needle))
+    if (prefixHit) return prefixHit
+  }
+
+  let best: string | undefined
+  let bestDist = 3
+  for (const make of makes) {
+    const dist = levenshtein(needle, make.toLowerCase())
+    if (dist < bestDist) {
+      bestDist = dist
+      best = make
+    }
+  }
+  return best
+}
+
+export function validateVehicleForm(
+  values: FormValues,
+  options: Pick<FormOptions, 'yearRange' | 'engineRange' | 'makes'>,
+): {
+  spec: VehicleSpec | null
+  errors: Partial<Record<keyof VehicleSpec, FieldError>>
+} {
+  const errors: Partial<Record<keyof VehicleSpec, FieldError>> = {}
+
+  const yearTrimmed = values.year.trim()
+  let year = NaN
+  if (!INT_PATTERN.test(yearTrimmed)) {
+    errors.year = { field: 'year', message: 'Enter a whole model year (for example, 2026).', type: 'int_type' }
+  } else {
+    year = Number(yearTrimmed)
+    if (year < options.yearRange.min || year > options.yearRange.max) {
+      errors.year = {
+        field: 'year',
+        message: `Model year must be between ${options.yearRange.min} and ${options.yearRange.max}.`,
+        type: 'range',
+      }
+    }
+  }
+
+  const engineTrimmed = values.engine.trim()
+  let engine = NaN
+  if (!DECIMAL_PATTERN.test(engineTrimmed)) {
+    errors.engine = { field: 'engine', message: 'Enter a valid engine size in litres.', type: 'float_type' }
+  } else {
+    engine = Number(engineTrimmed)
+    if (engine < options.engineRange.min || engine > options.engineRange.max) {
+      errors.engine = {
+        field: 'engine',
+        message: `Engine size must be between ${options.engineRange.min.toFixed(1)} and ${options.engineRange.max.toFixed(1)} L.`,
+        type: 'range',
+      }
+    }
+  }
+
+  const makeTrimmed = values.make.trim()
+  const makeValues = options.makes.map((m) => m.value)
+  let canonicalMake = makeTrimmed
+  if (!makeTrimmed) {
+    errors.make = { field: 'make', message: 'Enter a vehicle make (for example, Toyota).', type: 'value_error' }
+  } else {
+    const exact = makeValues.find((m) => m.toLowerCase() === makeTrimmed.toLowerCase())
+    if (exact) {
+      canonicalMake = exact
+    } else {
+      const hint = findClosestMake(makeTrimmed, makeValues)
+      errors.make = {
+        field: 'make',
+        message: hint ? `Unknown make '${makeTrimmed}'. Did you mean '${hint}'?` : `Unknown make '${makeTrimmed}'.`,
+        type: 'value_error',
+        ...(hint ? { hint } : {}),
+      }
+    }
+  }
+
+  if (errors.year || errors.engine || errors.make) {
+    return { spec: null, errors }
+  }
+
+  return {
+    spec: {
+      year,
+      make: canonicalMake,
+      cls: values.cls,
+      engine,
+      cyl: values.cyl,
+      trans: values.trans,
+      fuel: values.fuel as FuelCode,
+    },
+    errors,
+  }
 }
 
 export function validateNumericInputs(values: FormValues): {
