@@ -12,7 +12,7 @@ const pages = {
   'health/index.html': 'Health',
 }
 
-for (const file of [...Object.keys(pages), '404.html']) {
+for (const file of [...Object.keys(pages), '404.html', 'og-image.png']) {
   if (!existsSync(join(client, file))) errors.push(`missing ${client}/${file}`)
 }
 
@@ -22,6 +22,10 @@ for (const [file, name] of Object.entries(pages)) {
   const html = readFileSync(path, 'utf8')
   const titles = [`CarVet · ${name}`, `CarVet &middot; ${name}`, `CarVet &#183; ${name}`, `CarVet &#xB7; ${name}`]
   if (!titles.some((t) => html.includes(`<title>${t}</title>`))) errors.push(`${file}: missing <title>CarVet · ${name}</title>`)
+  for (const tag of ['og:title', 'og:description', 'og:url', 'twitter:card']) {
+    if (!html.includes(`"${tag}"`)) errors.push(`${file}: missing ${tag} meta tag`)
+  }
+  if (!html.includes('content="https://carvet.mss.io/og-image.png"')) errors.push(`${file}: missing absolute og:image URL`)
 }
 
 const htmlFiles = []

@@ -8,17 +8,11 @@ import { hashParam, toNumber } from '../lib/carvet'
 import { compareAddState } from '../lib/compare-state'
 import { loadCars } from '../lib/data'
 import type { FuelCode } from '../lib/types'
+import { pageMeta } from '../lib/seo'
 import type { Route } from './+types/compare'
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: 'CarVet · Compare' },
-    {
-      name: 'description',
-      content:
-        'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
-    },
-  ]
+  return pageMeta({ page: 'Compare', path: '/compare' })
 }
 
 function parseAddedVehicle(hash: string): CompareVehicle | null {

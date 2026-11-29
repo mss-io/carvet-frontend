@@ -17,17 +17,11 @@ import { vehicleName } from '../lib/carvet'
 import { ApiError, fetchMeta, predict, stats } from '../lib/data'
 import { createLatestGuard } from '../lib/latest-guard'
 import type { ApiMeta, FieldError, Prediction, VehicleSpec, VehicleVariant } from '../lib/types'
+import { pageMeta } from '../lib/seo'
 import type { Route } from './+types/predict'
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: 'CarVet · Predict' },
-    {
-      name: 'description',
-      content:
-        'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
-    },
-  ]
+  return pageMeta({ page: 'Predict', path: '/predict' })
 }
 
 const GENERIC_ERROR = 'The prediction service is not reachable right now.'

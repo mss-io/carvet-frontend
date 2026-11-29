@@ -1,0 +1,39 @@
+<!-- Source for public/og-image.png (1200x630 social link preview). Regenerate with: node scripts/og-image.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d631b"/>
+      <stop offset="1" stop-color="#213145"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#68fadd" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#68fadd" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- Logo + wordmark -->
+  <g transform="translate(80 72) scale(3)">
+    <rect width="32" height="32" rx="8" fill="#2e7d32"/>
+    <path d="M7 19.5 9.2 14a2 2 0 0 1 1.9-1.3h9.8a2 2 0 0 1 1.9 1.3l2.2 5.5V23a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1H11.5v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="#fff"/>
+    <path d="M19 7c-3 0-5 2-5 5 3 0 5-2 5-5z" fill="#68fadd"/>
+  </g>
+  <text x="200" y="138" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#ffffff" letter-spacing="-1">CarVet</text>
+
+  <!-- Headline -->
+  <text font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="-1.5">
+    <tspan x="80" y="300">Estimate CO₂ and fuel cost</tspan>
+    <tspan x="80" y="382">for any car, even untested ones.</tspan>
+  </text>
+  <text x="80" y="446" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" fill="#cbffc2">Predict, explore and compare vehicles from their specifications.</text>
+
+  <!-- Stat chips -->
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="700">
+    <rect x="80" y="506" width="330" height="56" rx="28" fill="#ffffff" fill-opacity="0.12" stroke="#68fadd" stroke-opacity="0.6"/>
+    <text x="245" y="543" text-anchor="middle" fill="#ffffff">±0.63 L/100 km error</text>
+    <rect x="430" y="506" width="400" height="56" rx="28" fill="#ffffff" fill-opacity="0.12" stroke="#68fadd" stroke-opacity="0.6"/>
+    <text x="630" y="543" text-anchor="middle" fill="#ffffff">25,822 unique NRCan records</text>
+  </g>
+  <text x="1120" y="543" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#68fadd">carvet.mss.io</text>
+</svg>

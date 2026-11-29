@@ -43,6 +43,7 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
   - Phase 2 model alignment (`app/lib/model-facts.ts`, `app/routes/no-em-dash.test.tsx`): deduplicated dataset counts, no em-dashes in UI prose, and `"previews": {}` in `wrangler.jsonc`.
   - `/health` status page (`app/routes/health.tsx`, `app/components/health/`): polls `/api/health` every 30 s after mount (service checks, uptime, response-time history) and fetches `/api/meta` once (model version, training date, accuracy, accepted inputs, low-data values). Linked from the footer. `/api/health` and `/api/meta` stay plain JSON.
   - Site-wide UX polish: consistent right-aligned header across all pages, unified H1/pill styling, H1 + accuracy stat on Home, improved Explore filters/KPIs/charts, search-and-pill picker + cross-page Predict↔Compare links on Compare.
+  - Social link previews (`app/lib/seo.ts`): every prerendered route's `meta` (Home, Explore, Predict, Compare, Health) uses `pageMeta()` for title, description, Open Graph and Twitter card tags with absolute `https://carvet.mss.io` URLs. The share image `public/og-image.png` (1200x630) is generated from `scripts/og-image.svg` with `node scripts/og-image.mjs`; do not hand-edit the PNG.
 
 ### Tests
 

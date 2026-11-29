@@ -3,17 +3,11 @@ import { Co2BandChip } from '../components/Co2BandChip'
 import { Icon } from '../components/Icon'
 import { annualCost, fmt, formatMoney, vehicleName } from '../lib/carvet'
 import { stats } from '../lib/data'
+import { pageMeta } from '../lib/seo'
 import type { Route } from './+types/home'
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: 'CarVet · Home' },
-    {
-      name: 'description',
-      content:
-        'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
-    },
-  ]
+  return pageMeta({ page: 'Home', path: '/' })
 }
 
 const goals = [
