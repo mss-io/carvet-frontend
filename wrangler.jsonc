@@ -27,5 +27,7 @@
       "namespace_id": "1002",
       "simple": { "limit": 30, "period": 60 }
     }
-  ]
+  ],
+  // Required by `npx wrangler preview` (Cloudflare preview builds for non-main branches).
+  "previews": {}
 }

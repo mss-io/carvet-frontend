@@ -56,7 +56,7 @@ If the R2 bucket behind `https://sait-r2.mss.io` does not send CORS headers for 
 2. In Cloudflare dashboard → Workers & Pages → Import a repository:
    - Build command: `npm run build`
    - Deploy command: `npm run deploy` (`wrangler deploy`)
-   - Preview command: `npx wrangler preview`
+   - Preview command: `npx wrangler preview` (requires `"previews": {}` in `wrangler.jsonc`, already present)
    - Node version: `.node-version` (`22`, React Router 8 requires `>=22.22`).
 3. Confirm `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` secrets are set and `API_ORIGIN` matches your backend hostname.
 4. **Post-deploy smoke test:**

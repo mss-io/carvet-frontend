@@ -41,13 +41,13 @@ describe('Home', () => {
     }
   })
 
-  it('keeps the title and adds the description', () => {
+  it('keeps the title and adds the em-dash-free description', () => {
     const m = meta({} as never)
     expect(m).toContainEqual({ title: 'CarVet · Home' })
     expect(m).toContainEqual({
       name: 'description',
       content:
-        'CarVet — predicting vehicle CO₂ emissions and fuel consumption from specifications, by Team Moneyball.',
+        'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
     })
   })
 })

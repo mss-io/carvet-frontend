@@ -27,7 +27,7 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
   const saveYr = cheapest && costliest ? costliest.c - cheapest.c : 0
   const sameWinner = cheapest && greenest === cheapest.r
   const gName = vehicleName(greenest)
-  const cName = cheapest ? vehicleName(cheapest.r) : '—'
+  const cName = cheapest ? vehicleName(cheapest.r) : null
 
   return (
     <div id="verdict">
@@ -35,7 +35,7 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
         {sameWinner ? (
           <>
             <Icon name="shield-check" className="text-on-primary-container" />
-            <span>{`${gName} — greenest & cheapest to run`}</span>
+            <span>{`${gName}: greenest & cheapest to run`}</span>
           </>
         ) : (
           <>
@@ -43,11 +43,15 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
               <Icon name="leaf" className="text-on-primary-container" />
               {`${gName} is greenest`}
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="banknote" className="text-on-primary-container" />
-              {`${cName} is cheapest to run`}
-            </span>
+            {cName && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="banknote" className="text-on-primary-container" />
+                  {`${cName} is cheapest to run`}
+                </span>
+              </>
+            )}
           </>
         )}
       </p>
@@ -102,7 +106,7 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
       </section>
 
       <section id="chartSection" className="card">
-        <span className="eyebrow">CO₂ emissions — lower is better</span>
+        <span className="eyebrow">CO₂ emissions (lower is better)</span>
         <h2 className="font-title text-title mb-3 flex items-center gap-2">
           <Icon name="leaf" className="text-primary text-xl" /> Carbon emissions by car
         </h2>

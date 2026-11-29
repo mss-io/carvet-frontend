@@ -41,7 +41,7 @@ export function CarCards({
       <div className="card col-span-full text-center flex flex-col items-center gap-3 py-8">
         <Icon name="git-compare" className="text-2xl text-primary" />
         <p className="font-body-md text-body-md text-on-surface-variant">
-          No cars yet — use the selector above to add your first car.
+          No cars yet. Use the selector above to add your first car.
         </p>
         {readyForQuickStart && (
           <button type="button" className="btn-secondary" onClick={onQuickStart}>
