@@ -19,7 +19,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://10.100.10.105:30001',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
         // Mirror the Worker: a browser opening /api/health gets the dashboard page, not JSON.

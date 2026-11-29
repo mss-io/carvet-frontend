@@ -26,10 +26,10 @@ CarVet serves prerendered static pages from `./build/client` alongside a small C
 Create a git-ignored `.dev.vars` file in the repo root:
 
 ```sh
-API_ORIGIN=http://localhost:8000
+API_ORIGIN=http://10.100.10.105:30001
 ```
 
-Run the backend locally (`CARVET_ADMIN_HOST=localhost uv run uvicorn app.main:app --reload`), then run `npm run preview` (`npm run build && wrangler dev`). Because `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` are unset in `.dev.vars`, the Worker forwards directly to `http://localhost:8000` without Access headers.
+With the dev backend at `http://10.100.10.105:30001` reachable (or a local one via `CARVET_ADMIN_HOST=localhost uv run uvicorn app.main:app --reload`, with `API_ORIGIN=http://localhost:8000`), run `npm run preview` (`npm run build && wrangler dev`). Because `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` are unset in `.dev.vars`, the Worker forwards directly to `http://10.100.10.105:30001` without Access headers.
 
 ## R2 CORS (Explore page CSV)
 
