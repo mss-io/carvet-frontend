@@ -26,3 +26,5 @@ build/
 .react-router/
 .wrangler/
 .mockup/
+.private/
+.dev.vars

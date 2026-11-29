@@ -1,7 +1,7 @@
 import type { Kpis } from './explore-view'
 
 const VALUE = 'font-headline-lg text-headline-lg tabular-nums'
-const NOTE = 'font-code text-code text-tertiary'
+const NOTE = 'font-code text-code text-on-surface-variant'
 
 export function KpiCards({ kpis }: { kpis: Kpis }) {
   return (
@@ -9,13 +9,11 @@ export function KpiCards({ kpis }: { kpis: Kpis }) {
       <div className="card p-4">
         <span className="eyebrow">Records</span>
         <p className={VALUE}>{kpis.records}</p>
-        <p className={NOTE}>raw merged data</p>
       </div>
       <div className="card p-4">
         <span className="eyebrow">Model years</span>
-        {/* A full year range is wider than the other values: one step smaller on phones so it fits the 2-column grid. */}
-        <p className="font-headline-lg text-headline-sm sm:text-headline-lg tabular-nums">{kpis.years}</p>
-        <p className={NOTE}>{kpis.yearSpan}</p>
+        <p className={VALUE}>{kpis.years}</p>
+        {kpis.yearsRange && <p className={NOTE}>{kpis.yearsRange}</p>}
       </div>
       <div className="card p-4">
         <span className="eyebrow">Makes</span>
@@ -31,7 +29,7 @@ export function KpiCards({ kpis }: { kpis: Kpis }) {
         <p className={NOTE}>{kpis.co2Range}</p>
       </div>
       <div className="card p-4">
-        <span className="eyebrow">Mean combined fuel (L/100 km)</span>
+        <span className="eyebrow">Mean fuel (L/100 km)</span>
         <p className={VALUE}>{kpis.fuel}</p>
         <p className={NOTE}>{kpis.fuelRange}</p>
       </div>

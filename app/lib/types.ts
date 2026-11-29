@@ -83,13 +83,100 @@ export interface Stats {
   presets: { predict: Preset[]; compare: unknown[] };
 }
 
+export interface PredictionWarning {
+  field: string;
+  code: "low_data" | "note" | (string & {});
+  msg: string;
+}
+
+export interface OfficialRating {
+  fuelL100km: number;
+  co2Gkm: number;
+}
+
 export interface Prediction {
-  co2: number;
-  comb: number;
-  city: number;
-  hwy: number;
+  fuelL100km: number;
+  co2Gkm: number;
+  modelVersion: string;
+  warnings: PredictionWarning[];
   label: string;
-  source: "preset" | "model";
+  official?: OfficialRating;
+}
+
+export interface ApiNumericField {
+  type: "int" | "float";
+  min: number;
+  max: number;
+}
+
+export interface ApiCategoryField {
+  type: "category";
+  values: string[];
+  low_data: string[];
+  labels?: Record<string, string>;
+}
+
+export interface ApiMetaNote {
+  field: string;
+  value: string;
+  msg: string;
+}
+
+export interface ApiMetaAccuracy {
+  typical_rmse: number;
+  new_vehicle_rmse: number;
+  within_1_0: number;
+  summary: string;
+}
+
+export interface ApiMeta {
+  model_version: string;
+  trained_at: string;
+  fields: {
+    model_year: ApiNumericField;
+    engine_size_l: ApiNumericField;
+    cylinders: ApiNumericField;
+    make: ApiCategoryField;
+    vehicle_class: ApiCategoryField;
+    transmission: ApiCategoryField;
+    fuel_type: ApiCategoryField & { labels: Record<string, string> };
+  };
+  notes: ApiMetaNote[];
+  accuracy: ApiMetaAccuracy;
+  co2_factors: Record<string, number>;
+}
+
+export interface SearchMatch {
+  make: string;
+  model: string;
+  score: number;
+  years: number[];
+}
+
+export interface VehicleVariant {
+  vehicleId: number;
+  year: number;
+  make: string;
+  model: string;
+  cls: string;
+  engine: number;
+  cyl: number;
+  trans: string;
+  fuel: FuelCode;
+  official: OfficialRating;
+}
+
+export interface FieldError {
+  field?: keyof VehicleSpec;
+  message: string;
+  hint?: string;
+  type?: string;
+}
+
+export interface PredictOptions {
+  vehicleId?: number;
+  label?: string;
+  official?: OfficialRating;
 }
 
 export interface CsvRow {

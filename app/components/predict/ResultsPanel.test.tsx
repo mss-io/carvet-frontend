@@ -1,63 +1,104 @@
 import { renderToString } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import type { Prediction } from '../../lib/types'
-import { CO2_BAND_NOTE } from '../Co2BandChip'
-import { ERROR_MESSAGE, ResultsPanel } from './ResultsPanel'
+import { IDLE_MESSAGE, ResultsPanel } from './ResultsPanel'
 
-const preset: Prediction = { co2: 199, comb: 8.5, city: 9.9, hwy: 7.1, label: 'Test car', source: 'preset' }
+const predicted: Prediction = {
+  fuelL100km: 5.83,
+  co2Gkm: 134,
+  modelVersion: 'v1',
+  warnings: [],
+  label: '2026 Toyota · Sport utility vehicle: Small',
+}
+
+const withOfficial: Prediction = {
+  fuelL100km: 7.45,
+  co2Gkm: 172,
+  modelVersion: 'v1',
+  warnings: [{ field: 'fuel_type', code: 'note', msg: 'E85 predictions are less accurate.' }],
+  label: '2023 Toyota RAV4',
+  official: { fuelL100km: 7.9, co2Gkm: 184 },
+}
+
+const renderPanel = (node: React.ReactNode) =>
+  renderToString(<MemoryRouter>{node}</MemoryRouter>).replace(/<!-- -->/g, '')
 
 describe('ResultsPanel', () => {
-  it('shows the official rating and combined fuel use for a preset', () => {
-    const out = renderToString(<ResultsPanel state={{ kind: 'result', prediction: preset }} previous={null} />)
-      .replace(/<!-- -->/g, '')
-
-    for (const text of ['Official NRCan rating</h2>', 'Official NRCan rating for this tested vehicle.', 'Combined fuel use', CO2_BAND_NOTE]) {
+  it('shows combined fuel, CO2, and accuracy summary for a model estimate', () => {
+    const out = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'result', prediction: predicted }}
+        previous={null}
+        accuracySummary="Typical error 0.63 L/100 km."
+        typicalRmse={0.631}
+        compareHref="/compare#add=test"
+      />,
+    )
+    for (const text of ['Estimate</h2>', '5.83', '134', 'Typical error 0.63 L/100 km.', 'Compare this']) {
       expect(out).toContain(text)
     }
-    for (const text of ['Estimate', 'City', 'Highway', '9.9', '7.1']) {
-      expect(out).not.toContain(text)
+    expect(out).not.toContain('City')
+    expect(out).not.toContain('Highway')
+  })
+
+  it('leads with official rating and shows official vs predicted comparison + warnings when linked', () => {
+    const out = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'result', prediction: withOfficial }}
+        previous={null}
+        accuracySummary="Typical error 0.63 L/100 km."
+        typicalRmse={0.631}
+        compareHref="/compare#add=test"
+      />,
+    )
+    for (const text of [
+      'Official rating</h2>',
+      'NRCan official',
+      'Official rating vs predicted',
+      '184',
+      '7.9',
+      'E85 predictions are less accurate.',
+    ]) {
+      expect(out).toContain(text)
     }
   })
 
-  it('labels a model result as an estimate', () => {
-    const prediction: Prediction = { ...preset, source: 'model' }
-    const out = renderToString(<ResultsPanel state={{ kind: 'result', prediction }} previous={null} />)
-      .replace(/<!-- -->/g, '')
-
-    expect(out).toContain('Estimate</h2>')
-    expect(out).toContain('Estimate, not an official NRCan rating.')
-    expect(out).not.toContain('Official NRCan rating')
+  it('shows the idle prompt when idle', () => {
+    const out = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'idle' }}
+        previous={null}
+        accuracySummary="Typical error 0.63 L/100 km."
+        typicalRmse={0.631}
+        compareHref={null}
+      />,
+    )
+    expect(out).toContain(IDLE_MESSAGE)
+    expect(out).not.toContain('Typical error 0.63 L/100 km.')
   })
 
-  it('prompts the user to pick an example when there is no match', () => {
-    const out = renderToString(<ResultsPanel state={{ kind: 'empty' }} previous={preset} />).replace(/<!-- -->/g, '')
+  it('shows error message when errored and dims previous prediction when pending', () => {
+    const errOut = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'error', message: 'Too many requests, try again in a minute.' }}
+        previous={predicted}
+        accuracySummary={null}
+        typicalRmse={0.631}
+        compareHref={null}
+      />,
+    )
+    expect(errOut).toContain('Too many requests, try again in a minute.')
 
-    expect(out).toContain('This mockup only includes the example vehicles. Pick one to see its official NRCan rating.')
-    expect(out).toContain('Result</h2>')
-    expect(out).not.toContain('Official NRCan rating')
-    expect(out).not.toContain('Estimate, not an official NRCan rating.')
-  })
-
-  it('shows the error message without a rating footnote', () => {
-    const out = renderToString(<ResultsPanel state={{ kind: 'error', message: 'Please try again.' }} previous={preset} />)
-      .replace(/<!-- -->/g, '')
-
-    expect(out).toContain('Please try again.')
-    expect(out).toContain('Result</h2>')
-    expect(out).not.toContain('Official NRCan rating')
-    expect(out).not.toContain('Estimate, not an official NRCan rating.')
-  })
-
-  it('dims the previous official rating while a result is pending', () => {
-    const out = renderToString(<ResultsPanel state={{ kind: 'pending' }} previous={preset} />).replace(/<!-- -->/g, '')
-
-    expect(out).toContain('Official NRCan rating</h2>')
-    expect(out).toContain('opacity-60')
-  })
-})
-
-describe('ResultsPanel copy', () => {
-  it('does not talk about estimating in the error message', () => {
-    expect(ERROR_MESSAGE).toBe('Something went wrong while loading the result. Please try again.')
+    const pendingOut = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'pending' }}
+        previous={predicted}
+        accuracySummary={null}
+        typicalRmse={0.631}
+        compareHref={null}
+      />,
+    )
+    expect(pendingOut).toContain('opacity-60')
   })
 })

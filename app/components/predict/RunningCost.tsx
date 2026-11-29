@@ -8,7 +8,7 @@ export function RunningCost({
   onKmChange,
   onPriceChange,
 }: {
-  /** Current result, or null while empty, errored or pending (outputs show —). */
+  /** Current result, or null while idle, errored or pending (outputs show —). */
   prediction: Prediction | null
   km: string
   price: string
@@ -17,8 +17,8 @@ export function RunningCost({
 }) {
   const kmN = toNumber(km)
   const priceN = toNumber(price)
-  const cost = prediction ? annualCost(prediction.comb, kmN, priceN) : null
-  const co2T = prediction ? annualCo2Tonnes(prediction.co2, kmN) : null
+  const cost = prediction ? annualCost(prediction.fuelL100km, kmN, priceN) : null
+  const co2T = prediction ? annualCo2Tonnes(prediction.co2Gkm, kmN) : null
 
   return (
     <section className="card flex flex-col gap-space-md" aria-labelledby="calcTitle">
@@ -68,10 +68,10 @@ export function RunningCost({
         </div>
         <div className="rounded-xl bg-surface-container-low p-space-md">
           <span className="eyebrow">Fuel over 5 years</span>
-          <p id="out5yCost" className="font-headline-md text-headline-md text-primary tabular-nums">
+          <p id="out5yCost" className="font-headline-md text-headline-md text-on-surface tabular-nums">
             {formatMoney(cost === null ? null : cost * 5)}
           </p>
-          <p className="font-code text-code text-tertiary">CAD</p>
+          <p className="font-code text-code text-on-surface-variant">CAD</p>
         </div>
       </div>
     </section>

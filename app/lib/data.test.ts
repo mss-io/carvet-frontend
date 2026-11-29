@@ -1,28 +1,52 @@
 /* oxlint-disable typescript/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCars, loadCsv, matchesSpec, predict, stats } from "./data";
 
 vi.mock("papaparse", () => ({ default: { parse: vi.fn() } }));
 
 const parse = vi.mocked((await import("papaparse")).default.parse) as unknown as ReturnType<typeof vi.fn>;
 const rav4 = stats.presets.predict.find((p) => p.id === "rav4")!.record;
-const spec = { year: rav4.year, make: rav4.make, cls: rav4.cls, engine: rav4.engine, cyl: rav4.cyl, trans: rav4.trans, fuel: rav4.fuel };
+const refSpec = {
+  year: 2026,
+  make: "Toyota",
+  cls: "Sport utility vehicle: Small",
+  engine: 2.5,
+  cyl: 4,
+  trans: "AV",
+  fuel: "X" as const,
+};
 
 beforeEach(() => {
   parse.mockReset();
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("predict / matchesSpec", () => {
-  it("returns the preset prediction", async () => {
-    await expect(predict(spec)).resolves.toEqual({
-      co2: 199, comb: 8.5, city: 9.5, hwy: 7.2, label: "2024 Toyota RAV4 AWD", source: "preset",
+  it("delegates predict() to POST /api/predict and returns the mapped Prediction", async () => {
+    const fakeFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({ fuel_l_100km: 5.83, co2_g_km: 134, model_version: "v1", warnings: [] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fakeFetch);
+
+    await expect(predict(refSpec)).resolves.toEqual({
+      fuelL100km: 5.83,
+      co2Gkm: 134,
+      modelVersion: "v1",
+      warnings: [],
+      label: "2026 Toyota · Sport utility vehicle: Small",
     });
+    expect(fakeFetch).toHaveBeenCalledWith("/api/predict", expect.objectContaining({ method: "POST" }));
   });
-  it("returns null when nothing matches", async () => {
-    await expect(predict({ ...spec, engine: 2.6 })).resolves.toBeNull();
-  });
-  it("compares engine at 0.1 L", () => {
-    expect(matchesSpec(rav4, { ...spec, engine: 2.50000001 })).toBe(true);
+
+  it("compares engine at 0.1 L in matchesSpec", () => {
+    const rav4Spec = { year: rav4.year, make: rav4.make, cls: rav4.cls, engine: rav4.engine, cyl: rav4.cyl, trans: rav4.trans, fuel: rav4.fuel };
+    expect(matchesSpec(rav4, { ...rav4Spec, engine: 2.50000001 })).toBe(true);
   });
 });
 

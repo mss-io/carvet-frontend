@@ -1,17 +1,43 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { stats } from '../../lib/data'
+import { buildFormOptions } from './meta-options'
+import { DEFAULT_FORM_VALUES } from './picker-state'
 import { VehicleForm } from './VehicleForm'
 
-const r = stats.presets.predict[0].record
-const values = { year: r.year, make: r.make, cls: r.cls, engine: r.engine.toFixed(1), cyl: r.cyl, trans: r.trans, fuel: r.fuel }
-const render = (pending: boolean) =>
-  renderToString(<VehicleForm values={values} pending={pending} onChange={() => {}} onSubmit={() => {}} />).replace(/<!-- -->/g, '')
+const options = buildFormOptions(null, stats)
+
+const render = (overrides?: Partial<Parameters<typeof VehicleForm>[0]>) =>
+  renderToString(
+    <VehicleForm
+      values={DEFAULT_FORM_VALUES}
+      options={options}
+      metaUnavailable={false}
+      pending={false}
+      fieldErrors={{}}
+      formError={null}
+      onChange={() => {}}
+      onApplyHint={() => {}}
+      onSubmit={() => {}}
+      {...overrides}
+    />,
+  ).replace(/<!-- -->/g, '')
 
 describe('VehicleForm', () => {
-  it('shows a lookup label while pending, not an estimate', () => {
-    expect(render(true)).toContain('Checking…')
-    expect(render(true)).not.toContain('Estimating')
-    expect(render(false)).toContain('Predict')
+  it('shows Estimating while pending and Predict when idle', () => {
+    expect(render({ pending: true })).toContain('Estimating…')
+    expect(render({ pending: false })).toContain('Predict')
+  })
+
+  it('renders inline field errors, Use <hint> button, and meta fallback notice', () => {
+    const out = render({
+      metaUnavailable: true,
+      fieldErrors: {
+        make: { field: 'make', message: "Unknown make 'toyota'. Did you mean 'Toyota'?", hint: 'Toyota' },
+      },
+    })
+    expect(out).toContain('Live vehicle options are unavailable right now; using cached lists.')
+    expect(out).toContain('Use Toyota')
+    expect(out).toContain('aria-invalid="true"')
   })
 })

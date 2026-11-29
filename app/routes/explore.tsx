@@ -86,8 +86,6 @@ export default function Explore() {
         </div>
       </section>
 
-      <KpiCards kpis={view ? view.kpis : staticKpis(stats)} />
-
       <ExploreFilters
         fuel={filters.fuel}
         vehicleClass={filters.vehicleClass}
@@ -99,6 +97,8 @@ export default function Explore() {
         onClass={(vehicleClass) => setFilters({ ...filters, vehicleClass })}
         onReset={() => setFilters(ALL)}
       />
+
+      <KpiCards kpis={view ? view.kpis : staticKpis(stats)} />
 
       <ExploreCharts
         cards={view ? view.cards : staticCards(stats)}

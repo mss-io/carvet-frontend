@@ -38,8 +38,8 @@ describe('no em-dashes in UI prose', () => {
   it.each([
     ['Home', () => <MemoryRouter><Home /></MemoryRouter>],
     ['Explore', () => <MemoryRouter><Explore /></MemoryRouter>],
-    ['Predict', () => <Predict />],
-    ['Compare', () => <Compare />],
+    ['Predict', () => <MemoryRouter><Predict /></MemoryRouter>],
+    ['Compare', () => <MemoryRouter><Compare /></MemoryRouter>],
     ['SiteHeader', () => <MemoryRouter initialEntries={['/compare']}><SiteHeader /></MemoryRouter>],
     ['SiteFooter', () => <SiteFooter />],
   ] as const)('%s renders without prose em-dashes', (_name, render) => {

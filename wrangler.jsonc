@@ -1,13 +1,33 @@
 // See docs/cloudflare-deploy.md for how this Worker is built and deployed.
 {
   "name": "carvet",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./build/client",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "drop-trailing-slash"
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*"]
   },
-  // Required by `npx wrangler preview` (Cloudflare preview builds for non-main branches). Can stay empty:
-  // assets and compatibility settings are inherited from the top level.
+  "vars": {
+    "API_ORIGIN": "https://carvet-api.mss.io"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "ratelimits": [
+    {
+      "name": "SEARCH_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    {
+      "name": "PREDICT_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
+  // Required by `npx wrangler preview` (Cloudflare preview builds for non-main branches).
   "previews": {}
 }

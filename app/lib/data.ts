@@ -1,6 +1,8 @@
 import statsJson from "../data/stats.json";
-import type { CsvRow, Prediction, Stats, VehicleRecord, VehicleSpec } from "./types";
-import { vehicleName } from "./carvet";
+import { ApiError, fetchMeta, fetchVehicleVariants, parseApiError, predictApi, searchCars } from "./api";
+import type { CsvRow, Prediction, PredictOptions, Stats, VehicleRecord, VehicleSpec } from "./types";
+
+export { ApiError, fetchMeta, fetchVehicleVariants, parseApiError, searchCars };
 
 export const stats = statsJson as unknown as Stats;
 
@@ -72,12 +74,6 @@ export function matchesSpec(r: VehicleRecord, spec: VehicleSpec): boolean {
   );
 }
 
-export function predict(spec: VehicleSpec): Promise<Prediction | null> {
-  // Phase 2: replace body with a call to the prediction API; keep the signature.
-  const hit = stats.presets.predict.map((p) => p.record).find((r) => matchesSpec(r, spec));
-  return Promise.resolve(
-    hit
-      ? { co2: hit.co2, comb: hit.comb, city: hit.city, hwy: hit.hwy, label: vehicleName(hit), source: "preset" }
-      : null,
-  );
+export function predict(spec: VehicleSpec, options?: PredictOptions): Promise<Prediction> {
+  return predictApi(spec, options);
 }

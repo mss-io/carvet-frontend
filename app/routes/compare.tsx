@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import { CarCards } from '../components/compare/CarCards'
-import { CarPicker, type PickerOption } from '../components/compare/CarPicker'
+import { CarCards, type CompareVehicle } from '../components/compare/CarCards'
+import { CarPicker } from '../components/compare/CarPicker'
+import { buildCompareCatalog, searchCompareCatalog, type CompareModelGroup } from '../components/compare/compare-search'
 import { CompareResults } from '../components/compare/CompareResults'
 import { Icon } from '../components/Icon'
-import { toNumber } from '../lib/carvet'
+import { hashParam, toNumber } from '../lib/carvet'
 import { compareAddState } from '../lib/compare-state'
 import { loadCars } from '../lib/data'
-import type { VehicleRecord } from '../lib/types'
-import { fuelLabel, transLabel } from '../lib/vehicle-labels'
+import type { FuelCode } from '../lib/types'
 import type { Route } from './+types/compare'
 
 export function meta(_args: Route.MetaArgs) {
@@ -21,41 +21,60 @@ export function meta(_args: Route.MetaArgs) {
   ]
 }
 
-// year -> make -> model -> [all variant records]
-type Index = Map<number, Map<string, Map<string, VehicleRecord[]>>>
-
-function buildIndex(cars: VehicleRecord[]): Index {
-  const byYear: Index = new Map()
-  for (const r of cars) {
-    const makes = byYear.get(r.year) ?? new Map()
-    const models = makes.get(r.make) ?? new Map()
-    const variants = models.get(r.model) ?? []
-    variants.push(r)
-    models.set(r.model, variants)
-    makes.set(r.make, models)
-    byYear.set(r.year, makes)
+function parseAddedVehicle(hash: string): CompareVehicle | null {
+  const raw = hashParam(hash, 'add')
+  if (!raw) return null
+  const p = new URLSearchParams(raw)
+  const year = Number(p.get('year'))
+  const engine = Number(p.get('engine'))
+  const cyl = Number(p.get('cyl'))
+  const comb = Number(p.get('comb'))
+  const co2 = Number(p.get('co2'))
+  const make = p.get('make') ?? ''
+  const model = p.get('model') ?? ''
+  const cls = p.get('cls') ?? ''
+  const trans = p.get('trans') ?? ''
+  const fuel = (p.get('fuel') ?? 'X') as FuelCode
+  if (!make || !cls || !Number.isFinite(year) || !Number.isFinite(comb) || !Number.isFinite(co2)) {
+    return null
   }
-  return byYear
+  return {
+    year,
+    make,
+    model: model || cls,
+    cls,
+    engine: Number.isFinite(engine) ? engine : 0,
+    cyl: Number.isFinite(cyl) ? cyl : 4,
+    trans,
+    fuel,
+    city: comb,
+    hwy: comb,
+    comb,
+    co2,
+    predicted: p.get('predicted') === '1',
+  }
 }
 
-const toOptions = (values: (string | number)[]): PickerOption[] =>
-  values.map((v) => ({ value: String(v), label: String(v) }))
-
-const EMPTY_PICK = { year: '', make: '', model: '', variant: '' }
-
 export default function Compare() {
-  const [index, setIndex] = useState<Index | null>(null)
+  const [catalog, setCatalog] = useState<CompareModelGroup[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [pick, setPick] = useState(EMPTY_PICK)
-  const [selected, setSelected] = useState<VehicleRecord[]>([])
+  const [selectedGroup, setSelectedGroup] = useState<CompareModelGroup | null>(null)
+  const [selectedYear, setSelectedYear] = useState('')
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState('')
+  const [selected, setSelected] = useState<CompareVehicle[]>([])
   const [km, setKm] = useState('20000')
   const [price, setPrice] = useState('1.65')
 
   useEffect(() => {
+    const added = parseAddedVehicle(location.hash)
+    // Apply #add=... from Predict only after mount so hydration matches prerendered HTML.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (added) setSelected((prev) => (prev.length ? prev : [added]))
+
     let cancelled = false
     loadCars().then(
       (cars) => {
-        if (!cancelled) setIndex(buildIndex(cars))
+        if (!cancelled) setCatalog(buildCompareCatalog(cars))
       },
       (err) => {
         console.error('Failed to load cars', err)
@@ -67,69 +86,105 @@ export default function Compare() {
     }
   }, [])
 
-  const years = index ? [...index.keys()].sort((a, b) => b - a) : []
-  const makesMap = pick.year ? index?.get(Number(pick.year)) : undefined
-  const modelsMap = pick.make ? makesMap?.get(pick.make) : undefined
-  const variantRecs = (pick.model && modelsMap?.get(pick.model)) || []
-  const current = pick.variant === '' ? null : (variantRecs[Number(pick.variant)] ?? null)
+  const variantRecs = selectedGroup && selectedYear ? (selectedGroup.byYear.get(Number(selectedYear)) ?? []) : []
+  const current = selectedVariantIndex === '' ? null : (variantRecs[Number(selectedVariantIndex)] ?? null)
   const addState = compareAddState(selected, current)
 
-  const variants: PickerOption[] = variantRecs.map((r, i) => ({
-    value: String(i),
-    label: `${r.engine.toFixed(1)}L · ${transLabel(r.trans)} · ${fuelLabel(r.fuel)}`,
-  }))
+  function handleSelectGroup(group: CompareModelGroup | null) {
+    setSelectedGroup(group)
+    if (!group || group.years.length === 0) {
+      setSelectedYear('')
+      setSelectedVariantIndex('')
+      return
+    }
+    // Default to the latest year and first version so adding takes fewer clicks.
+    const latestYear = group.years[0]
+    setSelectedYear(String(latestYear))
+    const recs = group.byYear.get(latestYear) ?? []
+    setSelectedVariantIndex(recs.length > 0 ? '0' : '')
+  }
+
+  function handleSelectYear(yearStr: string) {
+    setSelectedYear(yearStr)
+    const recs = selectedGroup && yearStr ? (selectedGroup.byYear.get(Number(yearStr)) ?? []) : []
+    setSelectedVariantIndex(recs.length > 0 ? '0' : '')
+  }
+
+  function handleClear() {
+    setSelectedGroup(null)
+    setSelectedYear('')
+    setSelectedVariantIndex('')
+  }
 
   function add() {
     if (!current || addState.disabled) return
     setSelected([...selected, current])
-    setPick(EMPTY_PICK) // reset to blank, ready for the next car
+    handleClear()
+  }
+
+  function handleQuickStart() {
+    if (!catalog) return
+    const rav4 = searchCompareCatalog(catalog, 'toyota rav4', 1)[0]
+    const civic = searchCompareCatalog(catalog, 'honda civic', 1)[0]
+    const picks: CompareVehicle[] = []
+    for (const group of [rav4, civic]) {
+      if (!group) continue
+      const first = group.byYear.get(group.years[0])?.[0]
+      if (first) picks.push(first)
+    }
+    if (picks.length) setSelected(picks)
   }
 
   const kmNum = toNumber(km)
   const priceNum = toNumber(price)
 
+  const cardsGridClass =
+    selected.length <= 1
+      ? 'grid grid-cols-1 gap-space-md'
+      : selected.length === 2
+        ? 'grid grid-cols-1 sm:grid-cols-2 gap-space-md'
+        : selected.length === 3
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md'
+
   return (
     <>
       <section className="flex flex-col gap-2">
-        <span className="chip bg-secondary-container text-on-secondary-container w-fit font-code uppercase">Compare</span>
-        <h1 className="text-display-mobile md:font-display md:text-display">Compare cars side by side</h1>
+        <span className="chip bg-surface-container-low text-primary w-fit font-code uppercase">Compare</span>
+        <h1 className="text-headline-xl-mobile md:font-headline-xl md:text-headline-xl">Compare cars side by side</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-          Add 2 to 4 cars below and see which one is greener and cheaper to run.
+          Add 2 to 4 cars below to see which one is greener and cheaper to run.
         </p>
-        <span className="estimate-note">
-          <Icon name="shield-check" /> Based on official NRCan data
-        </span>
       </section>
 
       <CarPicker
-        status={failed ? 'error' : index ? 'ready' : 'loading'}
-        value={pick}
-        years={toOptions(years)}
-        makes={toOptions(makesMap ? [...makesMap.keys()].sort() : [])}
-        models={toOptions(modelsMap ? [...modelsMap.keys()].sort() : [])}
-        variants={variants}
+        status={failed ? 'error' : catalog ? 'ready' : 'loading'}
+        catalog={catalog ?? []}
+        selectedGroup={selectedGroup}
+        selectedYear={selectedYear}
+        variants={variantRecs}
+        selectedVariantIndex={selectedVariantIndex}
         addDisabled={addState.disabled}
         addNote={addState.note}
         km={km}
         price={price}
-        onYear={(year) => setPick({ ...EMPTY_PICK, year })}
-        onMake={(make) => setPick({ ...EMPTY_PICK, year: pick.year, make })}
-        onModel={(model) => {
-          const recs = (model && modelsMap?.get(model)) || []
-          setPick({ ...pick, model, variant: recs.length ? '0' : '' })
-        }}
-        onVariant={(variant) => setPick({ ...pick, variant })}
+        onSelectGroup={handleSelectGroup}
+        onSelectYear={handleSelectYear}
+        onSelectVariant={setSelectedVariantIndex}
+        onClear={handleClear}
         onAdd={add}
         onKm={setKm}
         onPrice={setPrice}
       />
 
-      <section id="cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+      <section id="cards" className={cardsGridClass}>
         <CarCards
           selected={selected}
           km={kmNum}
           price={priceNum}
+          readyForQuickStart={Boolean(catalog && catalog.length > 0)}
           onRemove={(i) => setSelected(selected.filter((_, j) => j !== i))}
+          onQuickStart={handleQuickStart}
         />
       </section>
 
@@ -138,8 +193,8 @@ export default function Compare() {
       <section className="rounded-xl bg-surface-container-low p-space-lg flex gap-3 font-body-sm text-body-sm text-on-surface-variant">
         <Icon name="info" className="text-xl text-primary" />
         <p>
-          Figures come from Natural Resources Canada fuel-consumption data and are for comparison only; real-world results vary
-          with driving style, load, weather and maintenance.
+          Official figures come from Natural Resources Canada fuel-consumption data (Open Government Licence – Canada).
+          Real-world results vary with driving style, load, weather and maintenance.
         </p>
       </section>
     </>
