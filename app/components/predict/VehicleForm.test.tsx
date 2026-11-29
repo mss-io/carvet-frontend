@@ -18,6 +18,7 @@ const render = (overrides?: Partial<Parameters<typeof VehicleForm>[0]>) =>
       formError={null}
       onChange={() => {}}
       onApplyHint={() => {}}
+      onReset={() => {}}
       onSubmit={() => {}}
       {...overrides}
     />,
@@ -27,6 +28,13 @@ describe('VehicleForm', () => {
   it('shows Estimating while pending and Predict when idle', () => {
     expect(render({ pending: true })).toContain('Estimating…')
     expect(render({ pending: false })).toContain('Predict')
+  })
+
+  it('renders a Reset button and controlled text numeric inputs for year and engine size', () => {
+    const out = render()
+    expect(out).toContain('>Reset</button>')
+    expect(out).toMatch(/id="fYear"[^>]*type="text"[^>]*inputMode="numeric"[^>]*maxLength="4"/)
+    expect(out).toMatch(/id="fEngine"[^>]*type="text"[^>]*inputMode="decimal"/)
   })
 
   it('renders inline field errors, Use <hint> button, and meta fallback notice', () => {

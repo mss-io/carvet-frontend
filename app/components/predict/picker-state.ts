@@ -171,41 +171,6 @@ export function validateVehicleForm(
   }
 }
 
-export function validateNumericInputs(values: FormValues): {
-  spec: VehicleSpec | null
-  errors: Partial<Record<keyof VehicleSpec, FieldError>>
-} {
-  const errors: Partial<Record<keyof VehicleSpec, FieldError>> = {}
-  const yearTrimmed = values.year.trim()
-  const year = yearTrimmed === '' ? NaN : Number(yearTrimmed)
-  if (!Number.isInteger(year)) {
-    errors.year = { field: 'year', message: 'Enter a whole model year (for example, 2026).', type: 'int_type' }
-  }
-
-  const engineTrimmed = values.engine.trim()
-  const engine = engineTrimmed === '' ? NaN : Number(engineTrimmed)
-  if (!Number.isFinite(engine)) {
-    errors.engine = { field: 'engine', message: 'Enter a valid engine size in litres.', type: 'float_type' }
-  }
-
-  if (errors.year || errors.engine) {
-    return { spec: null, errors }
-  }
-
-  return {
-    spec: {
-      year,
-      make: values.make,
-      cls: values.cls,
-      engine,
-      cyl: values.cyl,
-      trans: values.trans,
-      fuel: values.fuel as FuelCode,
-    },
-    errors,
-  }
-}
-
 export function nextActiveIndex(current: number, delta: 1 | -1, length: number): number {
   if (length <= 0) return -1
   if (current < 0 || current >= length) return delta > 0 ? 0 : length - 1

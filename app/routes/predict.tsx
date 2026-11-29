@@ -5,7 +5,7 @@ import {
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
-  validateNumericInputs,
+  validateVehicleForm,
   variantToFormValues,
   type FormValues,
 } from '../components/predict/picker-state'
@@ -54,7 +54,7 @@ export default function Predict() {
   const formOptions = buildFormOptions(apiMeta, stats)
 
   async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null, shouldScroll: boolean) {
-    const { spec, errors: localErrors } = validateNumericInputs(formValues)
+    const { spec, errors: localErrors } = validateVehicleForm(formValues, formOptions)
     if (!spec) {
       setFieldErrors(localErrors)
       setFormError(null)
@@ -177,6 +177,17 @@ export default function Predict() {
     }
   }
 
+  function handleReset() {
+    guard.next()
+    setValues(DEFAULT_FORM_VALUES)
+    setPicked(null)
+    setFieldErrors({})
+    setFormError(null)
+    if (state.kind === 'pending') {
+      setState(previous ? { kind: 'result', prediction: previous } : { kind: 'idle' })
+    }
+  }
+
   function submit() {
     void runPrediction(values, picked, true)
   }
@@ -217,6 +228,7 @@ export default function Predict() {
             formError={formError}
             onChange={edit}
             onApplyHint={applyHint}
+            onReset={handleReset}
             onSubmit={submit}
           />
         </div>

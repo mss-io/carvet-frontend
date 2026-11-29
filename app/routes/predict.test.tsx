@@ -17,9 +17,10 @@ describe('Predict', () => {
       'Find a car',
       'role="combobox"',
       'id="fYear"',
-      'type="number"',
+      'inputMode="numeric"',
       'list="fMakeList"',
       'id="fCyl"',
+      'Reset',
       'Estimate, not an official NRCan rating.',
     ]) {
       expect(out).toContain(text)
