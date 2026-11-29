@@ -68,7 +68,8 @@ This builds the static site and runs `worker/index.ts` locally on `http://localh
 | `npm run typecheck` | Generate route types and run `tsc -b` (app, node config, and worker) |
 | `npm run lint` | Oxlint |
 | `npm test` | Vitest (node environment, covers `app/` and `worker/`) |
-| `npm run check:build` | Sanity-check the build output (pages, 404, React Compiler active in route chunks) |
+| `npm run check:build` | Sanity-check the build output (pages, 404, Open Graph tags + og-image, React Compiler active in route chunks) |
+| `node scripts/og-image.mjs` | Re-render `public/og-image.png` from `scripts/og-image.svg` after editing it |
 
 The build prints a chunk-size warning for the lazily loaded `cars.json` chunk on `/compare`. That is expected.
 
@@ -85,7 +86,7 @@ app/
 worker/
   index.ts                         Cloudflare Worker entrypoint (/api/* only)
   proxy.ts (+ .test.ts)            allowlist, 2 KB cap, rate limiting, Access auth, 502 guard
-public/                            logo and images
+public/                            logo, images, og-image.png (social link preview)
 scripts/                           convert-mockup-data, postbuild, check-build
 docs/cloudflare-deploy.md          deployment & Cloudflare Access guide
 wrangler.jsonc                     Worker config (static assets + /api/* proxy + rate limits)

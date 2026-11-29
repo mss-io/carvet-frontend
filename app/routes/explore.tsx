@@ -18,17 +18,11 @@ import { loadCsv, stats } from '../lib/data'
 import { fmt } from '../lib/carvet'
 import { MODEL_FACTS, modelSetSummary } from '../lib/model-facts'
 import type { CsvRow } from '../lib/types'
+import { pageMeta } from '../lib/seo'
 import type { Route } from './+types/explore'
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: 'CarVet · Explore' },
-    {
-      name: 'description',
-      content:
-        'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
-    },
-  ]
+  return pageMeta({ page: 'Explore', path: '/explore' })
 }
 
 const ALL = { fuel: 'all', vehicleClass: 'all' }

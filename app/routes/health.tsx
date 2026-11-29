@@ -3,17 +3,17 @@ import { version } from '../../package.json'
 import { HealthDashboard } from '../components/health/HealthDashboard'
 import { isCheckDue, parseHealth, pushSample, type HealthSample } from '../components/health/health-view'
 import { fetchHealth, fetchMeta } from '../lib/data'
+import { pageMeta } from '../lib/seo'
 import type { ApiMeta } from '../lib/types'
 import type { Route } from './+types/health'
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: 'CarVet · Health' },
-    {
-      name: 'description',
-      content: 'Live status of the CarVet prediction API and the model behind it: service checks, response time, training date, accuracy and accepted inputs.',
-    },
-  ]
+  return pageMeta({
+    page: 'Health',
+    path: '/health',
+    description:
+      'Live status of the CarVet prediction API and the model behind it: service checks, response time, training date, accuracy and accepted inputs.',
+  })
 }
 
 const REFRESH_MS = 30_000
