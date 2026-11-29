@@ -39,6 +39,7 @@ function scrollResultsIfOffscreen() {
 export default function Predict() {
   const [values, setValues] = useState<FormValues>(DEFAULT_FORM_VALUES)
   const [picked, setPicked] = useState<VehicleVariant | null>(null)
+  const [pickerResetKey, setPickerResetKey] = useState(0)
   const [km, setKm] = useState('20000')
   const [price, setPrice] = useState('1.65')
 
@@ -180,6 +181,7 @@ export default function Predict() {
 
   function handleReset() {
     guard.next()
+    setPickerResetKey((k) => k + 1)
     setValues(DEFAULT_FORM_VALUES)
     setPicked(null)
     setFieldErrors({})
@@ -215,6 +217,7 @@ export default function Predict() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         <div className="lg:col-span-5 flex flex-col gap-space-lg">
           <CarSearchPicker
+            key={pickerResetKey}
             fuelLabels={formOptions.fuelLabels}
             picked={picked}
             onPickVariant={handlePickVariant}

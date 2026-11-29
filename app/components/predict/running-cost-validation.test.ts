@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { KM_MAX, PRICE_MAX, validateRunningCostInputs } from './running-cost-validation'
 
 describe('validateRunningCostInputs', () => {
-  it('accepts valid defaults, zero values, whitespace-padded values, and inclusive upper bounds', () => {
+  it('accepts valid defaults, zero values, leading-dot decimals, whitespace-padded values, and inclusive upper bounds', () => {
     expect(validateRunningCostInputs('20000', '1.65')).toEqual({ km: 20000, price: 1.65, errors: {} })
+    expect(validateRunningCostInputs('20000', '.95')).toEqual({ km: 20000, price: 0.95, errors: {} })
     expect(validateRunningCostInputs('0', '0')).toEqual({ km: 0, price: 0, errors: {} })
     expect(validateRunningCostInputs(' 500000 ', ' 20 ')).toEqual({ km: KM_MAX, price: PRICE_MAX, errors: {} })
   })

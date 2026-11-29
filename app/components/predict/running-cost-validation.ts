@@ -12,7 +12,7 @@ export interface RunningCostValidationResult {
   }
 }
 
-const SIGNED_DECIMAL_PATTERN = /^-?\d+(?:\.\d+)?$/
+const SIGNED_DECIMAL_PATTERN = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/
 
 function parseBounded(
   raw: string,

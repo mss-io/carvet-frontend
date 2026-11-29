@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import type { FieldError, VehicleSpec } from '../../lib/types'
 import { Icon } from '../Icon'
 import type { FormOptions } from './meta-options'
-import type { FormValues } from './picker-state'
+import { shouldAcceptYearEdit, type FormValues } from './picker-state'
 
 export type { FormValues }
 
@@ -112,13 +112,18 @@ export function VehicleForm({
               id="fYear"
               type="text"
               inputMode="numeric"
-              maxLength={4}
               autoComplete="off"
               className={`field w-28 font-code ${fieldErrors.year ? 'border-error' : ''}`}
               aria-invalid={fieldErrors.year ? true : undefined}
               aria-describedby={fieldErrors.year ? 'errYear' : undefined}
               value={values.year}
-              onChange={(e) => onChange({ year: e.target.value })}
+              onChange={(e) => {
+                const isPaste =
+                  'inputType' in e.nativeEvent && (e.nativeEvent as InputEvent).inputType === 'insertFromPaste'
+                if (shouldAcceptYearEdit(values.year, e.target.value, isPaste)) {
+                  onChange({ year: e.target.value })
+                }
+              }}
             />
           </div>
           <FieldErrorBlock id="errYear" field="year" error={fieldErrors.year} onApplyHint={onApplyHint} />

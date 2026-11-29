@@ -7,6 +7,7 @@ import {
   findClosestMake,
   formMatchesVariant,
   nextActiveIndex,
+  shouldAcceptYearEdit,
   sortYearsDescending,
   specToFormValues,
   validateVehicleForm,
@@ -179,12 +180,12 @@ describe('buildCompareHref', () => {
     expect(params.get('predicted')).toBe('0')
   })
 
-  it('formats normalized spec values cleanly via specToFormValues without stray whitespace or casing', () => {
+  it('formats normalized spec values cleanly via specToFormValues and preserves submitted engine precision', () => {
     const normalized = specToFormValues({
       year: 2024,
       make: 'Toyota',
       cls: 'Compact',
-      engine: 2.5,
+      engine: 2.54,
       cyl: 4,
       trans: 'AV',
       fuel: 'X',
@@ -193,10 +194,22 @@ describe('buildCompareHref', () => {
       year: '2024',
       make: 'Toyota',
       cls: 'Compact',
-      engine: '2.5',
+      engine: '2.54',
       cyl: 4,
       trans: 'AV',
       fuel: 'X',
     })
+    expect(variantToFormValues({ ...rav4Variant, engine: 2 }).engine).toBe('2.0')
+  })
+})
+
+describe('shouldAcceptYearEdit', () => {
+  it('blocks typing past 4 digits while allowing invalid pastes through for validation', () => {
+    expect(shouldAcceptYearEdit('202', '2026', false)).toBe(true)
+    expect(shouldAcceptYearEdit('2026', '20260', false)).toBe(false)
+    expect(shouldAcceptYearEdit('2026', '20260', true)).toBe(true)
+    expect(shouldAcceptYearEdit('2026', '2026.5', true)).toBe(true)
+    expect(shouldAcceptYearEdit('20260', '2026', false)).toBe(true)
+    expect(shouldAcceptYearEdit('', 'abc', false)).toBe(true)
   })
 })

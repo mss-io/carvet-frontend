@@ -26,7 +26,7 @@ export function specToFormValues(spec: VehicleSpec): FormValues {
     year: String(spec.year),
     make: spec.make,
     cls: spec.cls,
-    engine: spec.engine.toFixed(1),
+    engine: String(spec.engine),
     cyl: spec.cyl,
     trans: spec.trans,
     fuel: spec.fuel,
@@ -34,7 +34,16 @@ export function specToFormValues(spec: VehicleSpec): FormValues {
 }
 
 export function variantToFormValues(v: VehicleVariant): FormValues {
-  return specToFormValues(v)
+  return {
+    ...specToFormValues(v),
+    engine: v.engine.toFixed(1),
+  }
+}
+
+export function shouldAcceptYearEdit(prev: string, next: string, isPaste: boolean): boolean {
+  if (isPaste) return true
+  if (INT_PATTERN.test(next) && next.length > 4 && next.length > prev.length) return false
+  return true
 }
 
 export function formMatchesVariant(values: FormValues, variant: VehicleVariant | null): boolean {

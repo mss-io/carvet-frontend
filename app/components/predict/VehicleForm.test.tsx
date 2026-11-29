@@ -33,7 +33,8 @@ describe('VehicleForm', () => {
   it('renders a Reset button and controlled text numeric inputs for year and engine size', () => {
     const out = render()
     expect(out).toContain('>Reset</button>')
-    expect(out).toMatch(/id="fYear"[^>]*type="text"[^>]*inputMode="numeric"[^>]*maxLength="4"/)
+    expect(out).toMatch(/id="fYear"[^>]*type="text"[^>]*inputMode="numeric"/)
+    expect(out).not.toMatch(/id="fYear"[^>]*maxLength=/)
     expect(out).toMatch(/id="fEngine"[^>]*type="text"[^>]*inputMode="decimal"/)
   })
 
