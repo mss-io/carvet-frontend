@@ -9,6 +9,7 @@ const pages = {
   'explore/index.html': 'Explore',
   'predict/index.html': 'Predict',
   'compare/index.html': 'Compare',
+  'health/index.html': 'Health',
 }
 
 for (const file of [...Object.keys(pages), '404.html']) {
@@ -42,7 +43,7 @@ for (const f of htmlFiles) {
 // React Compiler check: React's own runtime chunk contains the sentinel even with
 // the compiler off, so it must appear in a route chunk.
 const assets = join(client, 'assets')
-const routeChunk = /^(home|explore|predict|compare|not-found|root)-.*\.js$/
+const routeChunk = /^(home|explore|predict|compare|health|not-found|root)-.*\.js$/
 const routeFiles = existsSync(assets) ? readdirSync(assets).filter((f) => routeChunk.test(f)) : []
 if (!routeFiles.some((f) => readFileSync(join(assets, f), 'utf8').includes('react.memo_cache_sentinel'))) {
   errors.push('no route chunk contains react.memo_cache_sentinel (React Compiler inactive?)')

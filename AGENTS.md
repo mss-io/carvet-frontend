@@ -9,13 +9,13 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
 ## Commands
 
 - Install: `npm install`
-- Dev: `npm run dev` (proxies `/api/*` to `http://localhost:8000` via `vite.config.ts`)
+- Dev: `npm run dev` (proxies `/api/*` to `$API_ORIGIN`, default `http://10.100.10.105:30001`, via `vite.config.ts`; `API_ORIGIN=http://localhost:8000 npm run dev` for a local backend)
 - Build: `npm run build`
 - Test: `npm test` (runs `app/**/*.test.{ts,tsx}` and `worker/**/*.test.ts`)
 - Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
 - Check build output: `npm run check:build`
-- Preview built site locally: `npm run preview` (`wrangler dev`; put `API_ORIGIN=http://localhost:8000` in `.dev.vars`)
+- Preview built site locally: `npm run preview` (`wrangler dev`; put `API_ORIGIN=http://10.100.10.105:30001` in `.dev.vars`)
 
 ## Layout
 
@@ -41,6 +41,7 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
 - Intentional changes beyond the mockup:
   - Predict connects to the live CarVet API (`/api/meta`, `/api/predict`, `/api/search`, `/api/vehicles`): removes City/Highway boxes and static example presets, adds the **Find a car** search picker, shows **Official rating vs predicted**, model warnings, accuracy summary, and free-entry Year/Make inputs with inline 422 errors and `"Use <hint>"` buttons.
   - Phase 2 model alignment (`app/lib/model-facts.ts`, `app/routes/no-em-dash.test.tsx`): deduplicated dataset counts, no em-dashes in UI prose, and `"previews": {}` in `wrangler.jsonc`.
+  - `/health` status page (`app/routes/health.tsx`, `app/components/health/`): polls `/api/health` every 30 s after mount (service checks, uptime, response-time history) and fetches `/api/meta` once (model version, training date, accuracy, accepted inputs, low-data values). Linked from the footer. `/api/health` and `/api/meta` stay plain JSON.
   - Site-wide UX polish: consistent right-aligned header across all pages, unified H1/pill styling, H1 + accuracy stat on Home, improved Explore filters/KPIs/charts, search-and-pill picker + cross-page Predict↔Compare links on Compare.
 
 ### Tests

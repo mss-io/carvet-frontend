@@ -41,7 +41,10 @@ describe('SiteHeader', () => {
 
 describe('SiteFooter', () => {
   it('renders the credits', () => {
-    expect(html(<SiteFooter />)).toContain('CarVet by Team Moneyball · Data: NRCan, OGL-Canada')
+    expect(html(<MemoryRouter><SiteFooter /></MemoryRouter>)).toContain('CarVet by Team Moneyball · Data: NRCan, OGL-Canada')
+  })
+  it('links to the status page with a client-side route', () => {
+    expect(html(<MemoryRouter><SiteFooter /></MemoryRouter>)).toContain('href="/health"')
   })
 })
 

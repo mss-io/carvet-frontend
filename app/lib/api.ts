@@ -238,3 +238,55 @@ export async function fetchVehicleVariants(
     },
   }));
 }
+
+export interface HealthResponse {
+  /** HTTP status, or 0 when the request never completed. */
+  httpStatus: number;
+  /** Parsed JSON body, or null when absent or not JSON. */
+  body: unknown;
+  /** Round-trip time in ms, or null when the request never completed. */
+  latencyMs: number | null;
+}
+
+export const HEALTH_TIMEOUT_MS = 10_000;
+
+/** `AbortSignal.timeout` is missing on older engines (for example Safari 15); fall back to a controller. */
+export function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(new DOMException("The operation timed out.", "TimeoutError")), ms);
+  return controller.signal;
+}
+
+/**
+ * Unlike the other calls, health never throws: a failing API is data for the status page.
+ * The timeout covers the body too, so a backend that never answers ends as "no response".
+ */
+export async function fetchHealth(
+  fetchImpl: typeof fetch = globalThis.fetch,
+  now: () => number = () => performance.now(),
+  timeoutMs: number = HEALTH_TIMEOUT_MS,
+): Promise<HealthResponse> {
+  const signal = timeoutSignal(timeoutMs);
+  const start = now();
+  let response: Response;
+  try {
+    response = await fetchImpl("/api/health", {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal,
+    });
+  } catch {
+    return { httpStatus: 0, body: null, latencyMs: null };
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return { httpStatus: 0, body: null, latencyMs: null };
+    }
+    body = null;
+  }
+  return { httpStatus: response.status, body, latencyMs: now() - start };
+}

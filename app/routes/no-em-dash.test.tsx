@@ -9,6 +9,24 @@ import Compare, { meta as compareMeta } from './compare'
 import Explore, { meta as exploreMeta } from './explore'
 import Home, { meta as homeMeta } from './home'
 import Predict, { meta as predictMeta } from './predict'
+import { meta as healthMeta } from './health'
+import { HealthDashboard } from '../components/health/HealthDashboard'
+import { parseHealth } from '../components/health/health-view'
+import { sampleMeta } from '../components/health/sample-meta'
+
+const healthBody = { status: 'ok', model_version: 'v1', model_sha256_ok: true, search_rows: 29181, db: 'ok', uptime_s: 11082 }
+const healthProps = {
+  history: [{ at: 0, latencyMs: 120, httpStatus: 200, payload: parseHealth(healthBody), raw: healthBody }],
+  checking: false,
+  now: 0,
+  nextAt: 30_000,
+  autoRefresh: true,
+  appVersion: '2.0.1',
+  meta: null,
+  metaUnavailable: false,
+  onCheckNow: () => {},
+  onToggleAutoRefresh: () => {},
+}
 
 function proseEmDashes(html: string): string[] {
   const segments = html.split(/<[^>]*>/)
@@ -41,7 +59,19 @@ describe('no em-dashes in UI prose', () => {
     ['Predict', () => <MemoryRouter><Predict /></MemoryRouter>],
     ['Compare', () => <MemoryRouter><Compare /></MemoryRouter>],
     ['SiteHeader', () => <MemoryRouter initialEntries={['/compare']}><SiteHeader /></MemoryRouter>],
-    ['SiteFooter', () => <SiteFooter />],
+    ['SiteFooter', () => <MemoryRouter><SiteFooter /></MemoryRouter>],
+    ['Health', () => <HealthDashboard {...healthProps} />],
+    ['Health with model', () => <HealthDashboard {...healthProps} meta={sampleMeta} />],
+    [
+      'Health after a network failure',
+      () => (
+        <HealthDashboard
+          {...healthProps}
+          history={[{ at: 0, latencyMs: null, httpStatus: 0, payload: null, raw: null }]}
+          meta={{ ...sampleMeta, trained_at: '' }}
+        />
+      ),
+    ],
   ] as const)('%s renders without prose em-dashes', (_name, render) => {
     const html = renderToString(render()).replace(/<!-- -->/g, '')
     expect(proseEmDashes(html)).toEqual([])
@@ -58,6 +88,7 @@ describe('no em-dashes in UI prose', () => {
     ['Explore', exploreMeta],
     ['Predict', predictMeta],
     ['Compare', compareMeta],
+    ['Health', healthMeta],
   ] as const)('%s has a description without em-dashes', (_name, meta) => {
     const description = meta({} as never).find((entry) => entry.name === 'description')
     expect(description?.content).toMatch(/^[^—]+$/)

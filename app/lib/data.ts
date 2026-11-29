@@ -1,8 +1,9 @@
 import statsJson from "../data/stats.json";
-import { ApiError, fetchMeta, fetchVehicleVariants, parseApiError, predictApi, searchCars } from "./api";
+import { ApiError, fetchHealth, fetchMeta, fetchVehicleVariants, parseApiError, predictApi, searchCars } from "./api";
 import type { CsvRow, Prediction, PredictOptions, Stats, VehicleRecord, VehicleSpec } from "./types";
 
-export { ApiError, fetchMeta, fetchVehicleVariants, parseApiError, searchCars };
+export { ApiError, fetchHealth, fetchMeta, fetchVehicleVariants, parseApiError, searchCars };
+export type { HealthResponse } from "./api";
 
 export const stats = statsJson as unknown as Stats;
 
