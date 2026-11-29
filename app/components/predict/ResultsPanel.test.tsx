@@ -62,6 +62,14 @@ describe('ResultsPanel', () => {
     ]) {
       expect(out).toContain(text)
     }
+
+    const comparisonStart = out.indexOf('Official rating vs predicted')
+    const topSection = out.slice(0, comparisonStart)
+    const comparisonSection = out.slice(comparisonStart)
+    expect(topSection.indexOf('CO₂ emissions')).toBeGreaterThan(-1)
+    expect(topSection.indexOf('Combined fuel')).toBeGreaterThan(topSection.indexOf('CO₂ emissions'))
+    expect(comparisonSection.indexOf('CO₂ emissions')).toBeGreaterThan(-1)
+    expect(comparisonSection.indexOf('Combined fuel')).toBeGreaterThan(comparisonSection.indexOf('CO₂ emissions'))
   })
 
   it('shows the idle prompt when idle', () => {
