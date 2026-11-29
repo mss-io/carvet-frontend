@@ -41,7 +41,7 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
 - Intentional changes beyond the mockup:
   - Predict connects to the live CarVet API (`/api/meta`, `/api/predict`, `/api/search`, `/api/vehicles`): removes City/Highway boxes and static example presets, adds the **Find a car** search picker, shows **Official rating vs predicted**, model warnings, accuracy summary, and free-entry Year/Make inputs with inline 422 errors and `"Use <hint>"` buttons.
   - Phase 2 model alignment (`app/lib/model-facts.ts`, `app/routes/no-em-dash.test.tsx`): deduplicated dataset counts, no em-dashes in UI prose, and `"previews": {}` in `wrangler.jsonc`.
-  - `/api/health` status dashboard (`app/routes/api-health.tsx`, `app/components/health/`): prerendered page the Worker serves when a `GET`/`HEAD` to `/api/health` sends `Accept: text/html`; every other client (including the page's own polling) still gets the upstream JSON. Both responses carry `Vary: Accept`. `vite.config.ts` mirrors this in dev via a proxy `bypass`, and sets `preview.proxy: {}` so prerender is not sent to the dev API.
+  - `/health` status page (`app/routes/health.tsx`, `app/components/health/`): polls `/api/health` every 30 s after mount (service checks, uptime, response-time history) and fetches `/api/meta` once (model version, training date, accuracy, accepted inputs, low-data values). Linked from the footer. `/api/health` and `/api/meta` stay plain JSON.
   - Site-wide UX polish: consistent right-aligned header across all pages, unified H1/pill styling, H1 + accuracy stat on Home, improved Explore filters/KPIs/charts, search-and-pill picker + cross-page Predict↔Compare links on Compare.
 
 ### Tests

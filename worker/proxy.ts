@@ -79,12 +79,6 @@ async function readBodyWithLimit(request: Request, maxBytes: number): Promise<Ui
   return combined;
 }
 
-export function wantsHealthPage(request: Request, url: URL): boolean {
-  if (url.pathname !== "/api/health") return false;
-  if (request.method !== "GET" && request.method !== "HEAD") return false;
-  return (request.headers.get("Accept") || "").toLowerCase().includes("text/html");
-}
-
 export async function handleRequest(
   request: Request,
   env: ProxyEnv,
@@ -93,15 +87,6 @@ export async function handleRequest(
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) {
     return env.ASSETS.fetch(request);
-  }
-
-  // A browser opening /api/health gets the prerendered status dashboard; the page itself
-  // (and scripts, curl, monitors) fetch JSON from the same URL. Never hits upstream.
-  if (wantsHealthPage(request, url)) {
-    const page = await env.ASSETS.fetch(request);
-    const res = new Response(page.body, page);
-    res.headers.append("Vary", "Accept");
-    return res;
   }
 
   const rule = ALLOWLIST[url.pathname];
@@ -181,7 +166,8 @@ export async function handleRequest(
     return errorResponse(502, "The prediction service returned an unexpected response.", "upstream_error");
   }
 
-  const responseHeaders: Record<string, string> = { "Content-Type": "application/json" };
-  if (url.pathname === "/api/health") responseHeaders.Vary = "Accept";
-  return new Response(rawText, { status: upstream.status, headers: responseHeaders });
+  return new Response(rawText, {
+    status: upstream.status,
+    headers: { "Content-Type": "application/json" },
+  });
 }

@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import ApiHealth, { meta } from '../../routes/api-health'
+import Health, { meta } from '../../routes/health'
 import { HealthDashboard, type HealthDashboardProps } from './HealthDashboard'
 import { parseHealth, type HealthSample } from './health-view'
 
@@ -20,6 +20,8 @@ function render(overrides: Partial<HealthDashboardProps> = {}) {
         nextAt={31_000}
         autoRefresh
         appVersion="2.0.1"
+        meta={null}
+        metaUnavailable={false}
         onCheckNow={() => {}}
         onToggleAutoRefresh={() => {}}
         {...overrides}
@@ -28,16 +30,17 @@ function render(overrides: Partial<HealthDashboardProps> = {}) {
   )
 }
 
-describe('ApiHealth route', () => {
+describe('Health route', () => {
   it('prerenders a checking state without fetching', () => {
-    const html = strip(renderToString(<MemoryRouter><ApiHealth /></MemoryRouter>))
-    expect(html).toContain('API health')
+    const html = strip(renderToString(<MemoryRouter><Health /></MemoryRouter>))
+    expect(html).toContain('System health')
+    expect(html).toContain('Loading model details…')
     expect(html).toContain('Checking status…')
     expect(html).toContain('Waiting for the first check')
     expect(html).not.toContain('<main')
   })
   it('keeps the title', () => {
-    expect(meta({} as never)[0]).toEqual({ title: 'CarVet · API health' })
+    expect(meta({} as never)[0]).toEqual({ title: 'CarVet · Health' })
   })
 })
 

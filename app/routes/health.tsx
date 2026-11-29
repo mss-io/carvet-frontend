@@ -6,28 +6,46 @@ import {
   pushSample,
   type HealthSample,
 } from '../components/health/health-view'
-import { fetchHealth } from '../lib/data'
-import type { Route } from './+types/api-health'
+import { fetchHealth, fetchMeta } from '../lib/data'
+import type { ApiMeta } from '../lib/types'
+import type { Route } from './+types/health'
 
 export function meta(_args: Route.MetaArgs) {
   return [
-    { title: 'CarVet · API health' },
+    { title: 'CarVet · Health' },
     {
       name: 'description',
-      content: 'Live status of the CarVet prediction API: service, database, model integrity, search index and response time.',
+      content: 'Live status of the CarVet prediction API and the model behind it: service checks, response time, training date, accuracy and accepted inputs.',
     },
   ]
 }
 
 const REFRESH_MS = 30_000
 
-export default function ApiHealth() {
+export default function Health() {
   const [history, setHistory] = useState<HealthSample[]>([])
   const [checking, setChecking] = useState(true)
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [nonce, setNonce] = useState(0)
   const [now, setNow] = useState<number | null>(null)
   const [nextAt, setNextAt] = useState<number | null>(null)
+  const [apiMeta, setApiMeta] = useState<ApiMeta | null>(null)
+  const [metaUnavailable, setMetaUnavailable] = useState(false)
+
+  // Model details change only on redeploy, so fetch them once after mount.
+  useEffect(() => {
+    let cancelled = false
+    fetchMeta()
+      .then((m) => {
+        if (!cancelled) setApiMeta(m)
+      })
+      .catch(() => {
+        if (!cancelled) setMetaUnavailable(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // Polls after mount only; nothing here runs during prerender or hydration.
   useEffect(() => {
@@ -78,6 +96,8 @@ export default function ApiHealth() {
       nextAt={nextAt}
       autoRefresh={autoRefresh}
       appVersion={version}
+      meta={apiMeta}
+      metaUnavailable={metaUnavailable}
       onCheckNow={() => setNonce((n) => n + 1)}
       onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
     />

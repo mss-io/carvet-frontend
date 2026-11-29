@@ -1,3 +1,4 @@
+import type { ApiMeta } from '../../lib/types'
 import { Icon } from '../Icon'
 import type { IconName } from '../icons'
 import {
@@ -17,6 +18,7 @@ import {
   type HealthSample,
   type OverallState,
 } from './health-view'
+import { ModelCard } from './ModelCard'
 
 const HERO: Record<OverallState, string> = {
   checking: 'bg-linear-to-br from-inverse-surface to-tertiary text-on-primary',
@@ -60,6 +62,8 @@ export interface HealthDashboardProps {
   nextAt: number | null
   autoRefresh: boolean
   appVersion: string
+  meta: ApiMeta | null
+  metaUnavailable: boolean
   onCheckNow: () => void
   onToggleAutoRefresh: () => void
 }
@@ -86,6 +90,8 @@ export function HealthDashboard({
   nextAt,
   autoRefresh,
   appVersion,
+  meta,
+  metaUnavailable,
   onCheckNow,
   onToggleAutoRefresh,
 }: HealthDashboardProps) {
@@ -107,9 +113,9 @@ export function HealthDashboard({
       <section className="flex flex-col md:flex-row md:items-end md:justify-between gap-space-md">
         <div className="flex flex-col gap-2">
           <span className="chip bg-surface-container-low text-primary w-fit font-code uppercase">System status</span>
-          <h1 className="text-headline-xl-mobile md:font-headline-xl md:text-headline-xl">API health</h1>
+          <h1 className="text-headline-xl-mobile md:font-headline-xl md:text-headline-xl">System health</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-            Live checks of the service behind Predict, Find a car and Compare, refreshed every 30 seconds.
+            Live checks of the API behind Predict, Find a car and Compare, refreshed every 30 seconds, plus details of the model it serves.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -297,17 +303,19 @@ export function HealthDashboard({
         </section>
       </div>
 
+      {/* [Model, from /api/meta] */}
+      <ModelCard meta={meta} unavailable={metaUnavailable} />
+
       {/* [Raw response] */}
       <details className="card">
         <summary className="cursor-pointer font-title text-title flex items-center gap-2">
           <Icon name="file-text" className="text-primary" /> Raw response
         </summary>
         <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-          Browsers get this dashboard. Scripts and monitors get JSON from the same URL, for example{' '}
-          <code className="font-code text-code bg-surface-container-low rounded px-1.5 py-0.5">
-            curl https://carvet.mss.io/api/health
-          </code>
-          .
+          This page reads two JSON endpoints that scripts and monitors can call directly:{' '}
+          <code className="font-code text-code bg-surface-container-low rounded px-1.5 py-0.5">/api/health</code> and{' '}
+          <code className="font-code text-code bg-surface-container-low rounded px-1.5 py-0.5">/api/meta</code>. Latest
+          health response:
         </p>
         <pre className="font-code text-code bg-inverse-surface text-on-primary rounded-lg p-4 mt-3 overflow-x-auto">
           {latest ? JSON.stringify(latest.raw, null, 2) : 'No response yet.'}
