@@ -30,8 +30,8 @@ export function transLabel(t: string): string {
 
 export function carImage(cls: string): string {
   const c = String(cls).toLowerCase();
-  if (c.includes("pickup")) return "/img/car-pickup.svg";
-  if (c.includes("sport utility")) return "/img/car-suv.svg";
-  if (c.includes("van")) return "/img/car-van.svg";
-  return "/img/car-sedan.svg";
+  if (c.includes("pickup")) return "/img/car-pickup.png";
+  if (c.includes("sport utility")) return "/img/car-suv.png";
+  if (c.includes("van")) return "/img/car-van.png";
+  return "/img/car-sedan.png";
 }
