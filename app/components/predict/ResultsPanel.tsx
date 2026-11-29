@@ -165,30 +165,6 @@ export function ResultsPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="eyebrow">Combined fuel</span>
-                    <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
-                      {fmtSigned(fuelDelta, 2)} L/100
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <p className="font-label-sm text-label-sm text-on-surface-variant">Official</p>
-                      <p className="font-headline-sm text-headline-sm tabular-nums">
-                        {fmt(shown.official.fuelL100km, 1)}{' '}
-                        <span className="font-code text-code text-on-surface-variant">L/100</span>
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-label-sm text-label-sm text-on-surface-variant">Predicted</p>
-                      <p className="font-headline-sm text-headline-sm text-on-surface tabular-nums">
-                        {fmt(shown.fuelL100km, 2)}{' '}
-                        <span className="font-code text-code text-on-surface-variant">L/100</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
                     <span className="eyebrow">CO₂ emissions</span>
                     <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
                       {fmtSigned(co2Delta)} g/km
@@ -207,6 +183,30 @@ export function ResultsPanel({
                       <p className="font-headline-sm text-headline-sm text-on-surface tabular-nums">
                         {fmt(shown.co2Gkm)}{' '}
                         <span className="font-code text-code text-on-surface-variant">g/km</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow">Combined fuel</span>
+                    <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
+                      {fmtSigned(fuelDelta, 2)} L/100
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="font-label-sm text-label-sm text-on-surface-variant">Official</p>
+                      <p className="font-headline-sm text-headline-sm tabular-nums">
+                        {fmt(shown.official.fuelL100km, 1)}{' '}
+                        <span className="font-code text-code text-on-surface-variant">L/100</span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-label-sm text-label-sm text-on-surface-variant">Predicted</p>
+                      <p className="font-headline-sm text-headline-sm text-on-surface tabular-nums">
+                        {fmt(shown.fuelL100km, 2)}{' '}
+                        <span className="font-code text-code text-on-surface-variant">L/100</span>
                       </p>
                     </div>
                   </div>
