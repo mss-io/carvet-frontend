@@ -56,11 +56,16 @@ export function inputRows(meta: ApiMeta): InputRow[] {
   return rows
 }
 
-/** `trained_at` is a calendar date; format it in UTC so no time zone shifts the day. */
-export function formatTrainedAt(value: string | null | undefined): string {
-  if (!value) return '—'
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value)
-  if (Number.isNaN(d.getTime())) return value
+/**
+ * Shows the calendar date written in `trained_at`, ignoring any time or offset, so neither the
+ * viewer's time zone nor UTC conversion can move it to another day. Null when there is nothing to show.
+ */
+export function formatTrainedAt(value: string | null | undefined): string | null {
+  if (!value || !value.trim()) return null
+  const day = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim())?.[1]
+  if (!day) return value.trim()
+  const d = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return value.trim()
   return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 }
 

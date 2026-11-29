@@ -62,6 +62,16 @@ describe('no em-dashes in UI prose', () => {
     ['SiteFooter', () => <SiteFooter />],
     ['Health', () => <HealthDashboard {...healthProps} />],
     ['Health with model', () => <HealthDashboard {...healthProps} meta={sampleMeta} />],
+    [
+      'Health after a network failure',
+      () => (
+        <HealthDashboard
+          {...healthProps}
+          history={[{ at: 0, latencyMs: null, httpStatus: 0, payload: null, raw: null }]}
+          meta={{ ...sampleMeta, trained_at: '' }}
+        />
+      ),
+    ],
   ] as const)('%s renders without prose em-dashes', (_name, render) => {
     const html = renderToString(render()).replace(/<!-- -->/g, '')
     expect(proseEmDashes(html)).toEqual([])

@@ -67,4 +67,10 @@ describe('HealthDashboard', () => {
     expect(html).toContain('Degraded service')
     expect(html).toContain('Mismatch')
   })
+  it('shows a rate-limit state instead of an outage on 429', () => {
+    const raw = { detail: [{ loc: [], msg: 'Too many requests.', type: 'rate_limited' }] }
+    const html = render({ history: [{ at: 1_000, latencyMs: 20, httpStatus: 429, payload: parseHealth(raw), raw }] })
+    expect(html).toContain('Rate limited, retrying')
+    expect(html).not.toContain('API unreachable')
+  })
 })

@@ -248,22 +248,35 @@ export interface HealthResponse {
   latencyMs: number | null;
 }
 
-/** Unlike the other calls, health never throws: a failing API is data for the status page. */
+export const HEALTH_TIMEOUT_MS = 10_000;
+
+/**
+ * Unlike the other calls, health never throws: a failing API is data for the status page.
+ * The timeout covers the body too, so a backend that never answers ends as "no response".
+ */
 export async function fetchHealth(
   fetchImpl: typeof fetch = globalThis.fetch,
   now: () => number = () => performance.now(),
+  timeoutMs: number = HEALTH_TIMEOUT_MS,
 ): Promise<HealthResponse> {
   const start = now();
   let response: Response;
   try {
-    response = await fetchImpl("/api/health", { headers: { Accept: "application/json" }, cache: "no-store" });
+    response = await fetchImpl("/api/health", {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
   } catch {
     return { httpStatus: 0, body: null, latencyMs: null };
   }
   let body: unknown = null;
   try {
     body = await response.json();
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return { httpStatus: 0, body: null, latencyMs: null };
+    }
     body = null;
   }
   return { httpStatus: response.status, body, latencyMs: now() - start };

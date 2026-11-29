@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { version } from '../../package.json'
 import { HealthDashboard } from '../components/health/HealthDashboard'
-import {
-  parseHealth,
-  pushSample,
-  type HealthSample,
-} from '../components/health/health-view'
+import { isCheckDue, parseHealth, pushSample, type HealthSample } from '../components/health/health-view'
 import { fetchHealth, fetchMeta } from '../lib/data'
 import type { ApiMeta } from '../lib/types'
 import type { Route } from './+types/health'
@@ -26,79 +22,74 @@ export default function Health() {
   const [history, setHistory] = useState<HealthSample[]>([])
   const [checking, setChecking] = useState(true)
   const [autoRefresh, setAutoRefresh] = useState(true)
-  const [nonce, setNonce] = useState(0)
   const [now, setNow] = useState<number | null>(null)
-  const [nextAt, setNextAt] = useState<number | null>(null)
+  const [lastAt, setLastAt] = useState<number | null>(null)
   const [apiMeta, setApiMeta] = useState<ApiMeta | null>(null)
   const [metaUnavailable, setMetaUnavailable] = useState(false)
+  // At most one health request at a time, so a hung request can never stack up polls.
+  const inFlight = useRef(false)
+  const alive = useRef(false)
 
-  // Model details change only on redeploy, so fetch them once after mount.
+  async function check() {
+    if (inFlight.current) return
+    inFlight.current = true
+    setChecking(true)
+    const res = await fetchHealth()
+    inFlight.current = false
+    if (!alive.current) return
+    const at = Date.now()
+    const sample: HealthSample = {
+      at,
+      latencyMs: res.latencyMs,
+      httpStatus: res.httpStatus,
+      payload: parseHealth(res.body),
+      raw: res.body,
+    }
+    setHistory((h) => pushSample(h, sample))
+    setChecking(false)
+    setNow(at)
+    setLastAt(at)
+  }
+
+  // Everything below runs after mount only; nothing touches the API during prerender or hydration.
   useEffect(() => {
-    let cancelled = false
+    alive.current = true
+    void check()
+    // Model details change only on redeploy, so fetch them once.
     fetchMeta()
       .then((m) => {
-        if (!cancelled) setApiMeta(m)
+        if (alive.current) setApiMeta(m)
       })
       .catch(() => {
-        if (!cancelled) setMetaUnavailable(true)
+        if (alive.current) setMetaUnavailable(true)
       })
+    // A 1 s clock drives the uptime counter, the countdown and the auto-refresh decision.
+    // Coming back to a hidden tab updates it at once, so a stale report is re-checked right away.
+    const tick = () => setNow(Date.now())
+    const id = window.setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
     return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Polls after mount only; nothing here runs during prerender or hydration.
-  useEffect(() => {
-    let cancelled = false
-    const run = async () => {
-      setChecking(true)
-      const res = await fetchHealth()
-      if (cancelled) return
-      const at = Date.now()
-      const sample: HealthSample = {
-        at,
-        latencyMs: res.latencyMs,
-        httpStatus: res.httpStatus,
-        payload: parseHealth(res.body),
-        raw: res.body,
-      }
-      setHistory((h) => pushSample(h, sample))
-      setChecking(false)
-      setNow(at)
-      setNextAt(autoRefresh ? at + REFRESH_MS : null)
-    }
-    void run()
-    if (!autoRefresh) {
-      return () => {
-        cancelled = true
-      }
-    }
-    // Skip checks while the tab is hidden to stay well inside the API rate limit.
-    const id = window.setInterval(() => {
-      if (!document.hidden) void run()
-    }, REFRESH_MS)
-    return () => {
-      cancelled = true
+      alive.current = false
       window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
     }
-  }, [nonce, autoRefresh])
+  }, [])
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
+    if (isCheckDue({ autoRefresh, checking, hidden: document.hidden, lastAt, now, intervalMs: REFRESH_MS })) void check()
+  }, [now, autoRefresh, checking, lastAt])
 
   return (
     <HealthDashboard
       history={history}
       checking={checking}
       now={now}
-      nextAt={nextAt}
+      nextAt={autoRefresh && lastAt !== null ? lastAt + REFRESH_MS : null}
       autoRefresh={autoRefresh}
       appVersion={version}
       meta={apiMeta}
       metaUnavailable={metaUnavailable}
-      onCheckNow={() => setNonce((n) => n + 1)}
+      onCheckNow={() => void check()}
       onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
     />
   )

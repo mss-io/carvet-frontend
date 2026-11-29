@@ -8,6 +8,7 @@ import {
   buildChecks,
   formatClock,
   formatCount,
+  describeLatency,
   formatLatency,
   formatPercent,
   formatUptime,
@@ -24,6 +25,7 @@ const HERO: Record<OverallState, string> = {
   checking: 'bg-linear-to-br from-inverse-surface to-tertiary text-on-primary',
   operational: 'bg-linear-to-br from-primary to-secondary text-on-primary',
   degraded: 'bg-linear-to-br from-band-moderate to-band-elevated text-on-surface',
+  limited: 'bg-linear-to-br from-tertiary to-inverse-surface text-on-primary',
   down: 'bg-linear-to-br from-error to-band-severe text-on-primary',
 }
 
@@ -31,6 +33,7 @@ const HERO_ICON: Record<OverallState, IconName> = {
   checking: 'activity',
   operational: 'shield-check',
   degraded: 'triangle-alert',
+  limited: 'history',
   down: 'x',
 }
 
@@ -38,6 +41,7 @@ const BAR: Record<OverallState, string> = {
   checking: 'bg-slate-300',
   operational: 'bg-primary-container',
   degraded: 'bg-band-moderate',
+  limited: 'bg-tertiary',
   down: 'bg-error',
 }
 
@@ -256,7 +260,7 @@ export function HealthDashboard({
             role="img"
             aria-label={
               history.length
-                ? `${history.length} checks, ${formatPercent(summary.successRate)} fully healthy, average ${formatLatency(summary.avg)}`
+                ? `${history.length} checks, ${summary.successRate === null ? 'none judged' : `${formatPercent(summary.successRate)} fully healthy`}, average ${describeLatency(summary.avg)}`
                 : 'No checks yet'
             }
             className="flex items-end gap-1 h-32 rounded-lg bg-surface-container-low p-2"
@@ -269,14 +273,14 @@ export function HealthDashboard({
               return (
                 <span
                   key={s.at}
-                  title={`${formatClock(s.at)} · ${formatLatency(s.latencyMs)} · ${STATE_COPY[st].title}`}
+                  title={`${formatClock(s.at)} · ${describeLatency(s.latencyMs)} · ${STATE_COPY[st].title}`}
                   className={`flex-1 rounded-sm transition-[height] ${BAR[st]}`}
                   style={{ height: `${Math.round(heights[i] * 100)}%` }}
                 />
               )
             })}
           </div>
-          <div className="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary-container" /> Healthy
             </span>
@@ -285,6 +289,9 @@ export function HealthDashboard({
             </span>
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true" className="size-2.5 rounded-sm bg-error" /> Down
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-sm bg-tertiary" /> Rate limited
             </span>
           </div>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">

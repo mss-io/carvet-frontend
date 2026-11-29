@@ -28,7 +28,10 @@ describe('inputRows', () => {
 describe('formatting', () => {
   it('formats the training date without time zone drift', () => {
     expect(formatTrainedAt('2026-11-28')).toBe('November 28, 2026')
-    expect(formatTrainedAt('')).toBe('—')
+    expect(formatTrainedAt('2026-11-28T20:00:00')).toBe('November 28, 2026')
+    expect(formatTrainedAt('2026-11-28T23:30:00-08:00')).toBe('November 28, 2026')
+    expect(formatTrainedAt('')).toBeNull()
+    expect(formatTrainedAt(undefined)).toBeNull()
     expect(formatTrainedAt('soon')).toBe('soon')
   })
   it('builds accuracy tiles', () => {
@@ -41,6 +44,10 @@ describe('ModelCard', () => {
   it('shows loading and unavailable states', () => {
     expect(html(<ModelCard meta={null} unavailable={false} />)).toContain('Loading model details…')
     expect(html(<ModelCard meta={null} unavailable />)).toContain('Model details are unavailable right now.')
+  })
+  it('hides the training date chip when the date is missing', () => {
+    const out = html(<ModelCard meta={{ ...sampleMeta, trained_at: '' }} unavailable={false} />)
+    expect(out).not.toContain('Trained')
   })
   it('renders version, training date, accuracy, inputs and notes', () => {
     const out = html(<ModelCard meta={sampleMeta} unavailable={false} />)

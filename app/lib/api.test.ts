@@ -274,4 +274,13 @@ describe("fetchHealth", () => {
     const html = await fetchHealth(async () => new Response("<html>", { status: 502 }), () => 0);
     expect(html).toEqual({ httpStatus: 502, body: null, latencyMs: 0 });
   });
+
+  it("gives up on a backend that never answers", async () => {
+    const { fetchHealth } = await import("./api");
+    const hang: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    expect(await fetchHealth(hang, () => 0, 20)).toEqual({ httpStatus: 0, body: null, latencyMs: null });
+  });
 });

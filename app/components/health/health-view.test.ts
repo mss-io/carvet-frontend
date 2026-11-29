@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   barHeights,
   buildChecks,
+  describeLatency,
+  isCheckDue,
   formatLatency,
   formatUptime,
   liveUptime,
@@ -58,10 +60,23 @@ describe('overallState', () => {
     expect(overallState(sample({ ...healthy, db: 'error' }))).toBe('degraded')
     expect(overallState(sample({ ...healthy, status: 'degraded' }, { httpStatus: 503 }))).toBe('degraded')
   })
-  it('is down on network failure or an error body', () => {
+  it('is down only when no health report came back', () => {
     expect(overallState(sample(null, { httpStatus: 0, latencyMs: null }))).toBe('down')
     expect(overallState(sample({ detail: [] }, { httpStatus: 502 }))).toBe('down')
-    expect(overallState(sample({ status: 'error', db: 'error' }, { httpStatus: 503 }))).toBe('down')
+  })
+  it('is degraded, not down, for any parsed report with a problem', () => {
+    expect(overallState(sample({ status: 'error', db: 'error', model_version: 'v1' }, { httpStatus: 503 }))).toBe('degraded')
+    expect(overallState(sample({ db: 'ok', search_rows: 29181 }))).toBe('degraded')
+  })
+  it('agrees with the Components list when the search index is empty', () => {
+    const s = sample({ ...healthy, search_rows: 0 })
+    expect(buildChecks(s).find((r) => r.key === 'search')?.state).toBe('fail')
+    expect(overallState(s)).toBe('degraded')
+  })
+  it('reports rate limiting separately from an outage', () => {
+    const s = sample({ detail: [{ loc: [], msg: 'Too many requests.', type: 'rate_limited' }] }, { httpStatus: 429 })
+    expect(overallState(s)).toBe('limited')
+    expect(buildChecks(s)[0]).toMatchObject({ state: 'unknown', value: 'Rate limited' })
   })
 })
 
@@ -80,6 +95,9 @@ describe('buildChecks', () => {
     const rows = buildChecks(sample(null, { httpStatus: 0 }))
     expect(rows[0]).toMatchObject({ state: 'fail', value: 'No response' })
   })
+  it('warns when the report has no status field', () => {
+    expect(buildChecks(sample({ db: 'ok' }))[0]).toMatchObject({ state: 'warn', value: 'Not reported' })
+  })
   it('flags a checksum mismatch', () => {
     expect(buildChecks(sample({ ...healthy, model_sha256_ok: false }))[2]).toMatchObject({ state: 'fail', value: 'Mismatch' })
   })
@@ -97,6 +115,10 @@ describe('formatting', () => {
     expect(formatLatency(123.6)).toBe('124 ms')
     expect(formatLatency(1234)).toBe('1,234 ms')
     expect(formatLatency(null)).toBe('—')
+  })
+  it('describes missing latency in words for use inside sentences', () => {
+    expect(describeLatency(null)).toBe('no response')
+    expect(describeLatency(87)).toBe('87 ms')
   })
   it('advances uptime from the last report', () => {
     expect(liveUptime(sample(healthy), 1_000_000 + 5_000)).toBe(11087)
@@ -121,7 +143,29 @@ describe('history', () => {
     expect(s.successRate).toBeCloseTo(2 / 3)
     expect(summarize([])).toEqual({ min: null, avg: null, max: null, successRate: null })
   })
+  it('leaves rate-limited checks out of the healthy share', () => {
+    const limited = sample({ detail: [] }, { httpStatus: 429 })
+    expect(summarize([sample(healthy), limited]).successRate).toBe(1)
+    expect(summarize([limited]).successRate).toBeNull()
+  })
   it('scales bars to the slowest check and draws failures full height', () => {
     expect(barHeights([sample(healthy, { latencyMs: 50 }), sample(healthy, { latencyMs: 100 }), sample(null, { latencyMs: null })])).toEqual([0.5, 1, 1])
+  })
+})
+
+describe('isCheckDue', () => {
+  const base = { autoRefresh: true, checking: false, hidden: false, lastAt: 0, now: 30_000, intervalMs: 30_000 }
+  it('is due once the interval has passed', () => {
+    expect(isCheckDue(base)).toBe(true)
+    expect(isCheckDue({ ...base, now: 29_999 })).toBe(false)
+  })
+  it('is due straight away when a long-hidden tab becomes visible', () => {
+    expect(isCheckDue({ ...base, now: 600_000 })).toBe(true)
+  })
+  it('never fires while off, hidden, already checking or before the first check', () => {
+    expect(isCheckDue({ ...base, autoRefresh: false })).toBe(false)
+    expect(isCheckDue({ ...base, hidden: true })).toBe(false)
+    expect(isCheckDue({ ...base, checking: true })).toBe(false)
+    expect(isCheckDue({ ...base, lastAt: null })).toBe(false)
   })
 })

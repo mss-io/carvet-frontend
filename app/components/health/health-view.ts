@@ -9,7 +9,7 @@ export interface HealthPayload {
   uptimeS: number | null
 }
 
-export type OverallState = 'checking' | 'operational' | 'degraded' | 'down'
+export type OverallState = 'checking' | 'operational' | 'degraded' | 'limited' | 'down'
 
 export interface HealthSample {
   /** Epoch ms when the response arrived. */
@@ -52,15 +52,15 @@ export function parseHealth(body: unknown): HealthPayload | null {
 
 const isOk = (v: string | null) => v !== null && v.toLowerCase() === 'ok'
 
+/**
+ * Derived from the same rows the Components list shows, so the hero and the list always agree.
+ * 'down' is reserved for "no health report at all"; any parsed report is operational or degraded.
+ */
 export function overallState(sample: HealthSample | null): OverallState {
   if (!sample) return 'checking'
-  const p = sample.payload
-  if (!p || p.status === null) return 'down'
-  if (!isOk(p.status)) return sample.httpStatus >= 500 && !isOk(p.db) ? 'down' : 'degraded'
-  if (sample.httpStatus >= 400) return 'degraded'
-  if (p.db !== null && !isOk(p.db)) return 'degraded'
-  if (p.modelShaOk === false) return 'degraded'
-  return 'operational'
+  if (!sample.payload) return sample.httpStatus === 429 ? 'limited' : 'down'
+  const problem = buildChecks(sample).some((c) => c.state === 'warn' || c.state === 'fail')
+  return problem || sample.httpStatus >= 400 ? 'degraded' : 'operational'
 }
 
 export const STATE_COPY: Record<OverallState, { title: string; text: string }> = {
@@ -71,7 +71,11 @@ export const STATE_COPY: Record<OverallState, { title: string; text: string }> =
   },
   degraded: {
     title: 'Degraded service',
-    text: 'The API is answering, but at least one component reports a problem.',
+    text: 'The API returned a health report, but at least one component reports a problem.',
+  },
+  limited: {
+    title: 'Rate limited, retrying',
+    text: 'Too many requests from this browser in the last minute. The next check will try again.',
   },
   down: {
     title: 'API unreachable',
@@ -81,13 +85,11 @@ export const STATE_COPY: Record<OverallState, { title: string; text: string }> =
 
 export function buildChecks(sample: HealthSample | null): CheckRow[] {
   const p = sample?.payload ?? null
-  const reached = sample !== null && sample.httpStatus !== 0
   const api: CheckRow = {
     key: 'api',
     label: 'API service',
     description: 'Reports its own status through the Cloudflare Worker proxy.',
-    state: !sample ? 'unknown' : !p ? 'fail' : isOk(p.status) ? 'ok' : 'warn',
-    value: !sample ? 'Pending' : p?.status ?? (reached ? `HTTP ${sample.httpStatus}` : 'No response'),
+    ...apiRow(sample),
   }
   const db: CheckRow = {
     key: 'db',
@@ -111,6 +113,17 @@ export function buildChecks(sample: HealthSample | null): CheckRow[] {
     value: p?.searchRows == null ? 'Unknown' : `${formatCount(p.searchRows)} rows`,
   }
   return [api, db, model, search]
+}
+
+function apiRow(sample: HealthSample | null): Pick<CheckRow, 'state' | 'value'> {
+  if (!sample) return { state: 'unknown', value: 'Pending' }
+  const p = sample.payload
+  if (!p) {
+    if (sample.httpStatus === 429) return { state: 'unknown', value: 'Rate limited' }
+    return { state: 'fail', value: sample.httpStatus === 0 ? 'No response' : `HTTP ${sample.httpStatus}` }
+  }
+  if (p.status === null) return { state: 'warn', value: 'Not reported' }
+  return { state: isOk(p.status) ? 'ok' : 'warn', value: p.status }
 }
 
 export function formatCount(n: number): string {
@@ -142,6 +155,25 @@ export function formatLatency(ms: number | null): string {
   return `${Math.round(ms).toLocaleString('en-CA')} ms`
 }
 
+/** For latency inside a sentence, where a bare '—' would be an em-dash in prose. */
+export function describeLatency(ms: number | null): string {
+  return ms === null || !Number.isFinite(ms) ? 'no response' : formatLatency(ms)
+}
+
+/** Whether the auto-refresh tick should start a check now. */
+export function isCheckDue(opts: {
+  autoRefresh: boolean
+  checking: boolean
+  hidden: boolean
+  lastAt: number | null
+  now: number | null
+  intervalMs: number
+}): boolean {
+  const { autoRefresh, checking, hidden, lastAt, now, intervalMs } = opts
+  if (!autoRefresh || checking || hidden || lastAt === null || now === null) return false
+  return now - lastAt >= intervalMs
+}
+
 export const HISTORY_LIMIT = 30
 
 export function pushSample(history: readonly HealthSample[], sample: HealthSample, limit = HISTORY_LIMIT): HealthSample[] {
@@ -158,12 +190,14 @@ export interface LatencySummary {
 
 export function summarize(history: readonly HealthSample[]): LatencySummary {
   const lat = history.map((s) => s.latencyMs).filter((v): v is number => v !== null)
-  const ok = history.filter((s) => overallState(s) === 'operational').length
+  // Rate-limited checks say nothing about the API itself, so they do not count either way.
+  const judged = history.filter((s) => overallState(s) !== 'limited')
+  const ok = judged.filter((s) => overallState(s) === 'operational').length
   return {
     min: lat.length ? Math.min(...lat) : null,
     avg: lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : null,
     max: lat.length ? Math.max(...lat) : null,
-    successRate: history.length ? ok / history.length : null,
+    successRate: judged.length ? ok / judged.length : null,
   }
 }
 

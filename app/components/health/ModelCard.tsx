@@ -24,6 +24,7 @@ export function ModelCard({ meta, unavailable }: ModelCardProps) {
   const tiles = accuracyTiles(meta)
   const rows = inputRows(meta)
   const notes = Array.isArray(meta.notes) ? meta.notes : []
+  const trained = formatTrainedAt(meta.trained_at)
 
   return (
     <section aria-labelledby="modelTitle" className="card flex flex-col gap-space-md">
@@ -41,9 +42,11 @@ export function ModelCard({ meta, unavailable }: ModelCardProps) {
         </div>
         <div className="flex flex-wrap gap-2">
           <span className="chip bg-surface-container-low text-primary font-code">{meta.model_version}</span>
-          <span className="chip bg-surface-container-low text-on-surface-variant">
-            <Icon name="calendar" /> Trained {formatTrainedAt(meta.trained_at)}
-          </span>
+          {trained && (
+            <span className="chip bg-surface-container-low text-on-surface-variant">
+              <Icon name="calendar" /> Trained {trained}
+            </span>
+          )}
         </div>
       </div>
 
