@@ -2,6 +2,7 @@
 import type { ApiMeta } from '../../lib/types'
 
 export const sampleMeta: ApiMeta = {
+  version: '1.0.2',
   model_version: 'v1',
   trained_at: '2026-11-28',
   fields: {

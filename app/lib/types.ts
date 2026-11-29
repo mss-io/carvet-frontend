@@ -130,6 +130,7 @@ export interface ApiMetaAccuracy {
 }
 
 export interface ApiMeta {
+  version?: string;
   model_version: string;
   trained_at: string;
   fields: {

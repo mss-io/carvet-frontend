@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { version } from '../../package.json'
 
 export function SiteFooter() {
   return (
@@ -9,6 +10,8 @@ export function SiteFooter() {
           <Link to="/health" className="underline underline-offset-2 hover:text-primary">
             Status
           </Link>
+          {' · '}
+          <span className="font-code">v{version}</span>
         </p>
         <p>CarVet is a course mockup. Ratings come from official NRCan data; fuel costs and CO₂ bands are CarVet calculations.</p>
       </div>

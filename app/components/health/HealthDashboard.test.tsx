@@ -7,7 +7,7 @@ import { parseHealth, type HealthSample } from './health-view'
 
 const strip = (s: string) => s.replace(/<!-- -->/g, '')
 
-const body = { status: 'ok', model_version: 'v1', model_sha256_ok: true, search_rows: 29181, db: 'ok', uptime_s: 11082 }
+const body = { status: 'ok', version: '1.0.2', model_version: 'v1', model_sha256_ok: true, search_rows: 29181, db: 'ok', uptime_s: 11082 }
 const ok: HealthSample = { at: 1_000, latencyMs: 87, httpStatus: 200, payload: parseHealth(body), raw: body }
 
 function render(overrides: Partial<HealthDashboardProps> = {}) {
@@ -19,7 +19,7 @@ function render(overrides: Partial<HealthDashboardProps> = {}) {
         now={6_000}
         nextAt={31_000}
         autoRefresh
-        appVersion="2.0.1"
+        appVersion="2.0.3"
         meta={null}
         metaUnavailable={false}
         onCheckNow={() => {}}
@@ -54,7 +54,16 @@ describe('HealthDashboard', () => {
     expect(html).toContain('29,181')
     expect(html).toContain('SHA-256 checksum verified')
     expect(html).toContain('next in 25s')
-    expect(html).toContain('CarVet frontend v2.0.1')
+    expect(html).toContain('ok · v1.0.2')
+    expect(html).toContain('CarVet frontend v2.0.3 · Backend v1.0.2')
+  })
+  it('falls back to meta version when health payload omits it', () => {
+    const { version: _v, ...withoutVersion } = body
+    const html = render({
+      history: [{ ...ok, payload: parseHealth(withoutVersion), raw: withoutVersion }],
+      meta: { version: '1.0.9' } as never,
+    })
+    expect(html).toContain('CarVet frontend v2.0.3 · Backend v1.0.9')
   })
   it('shows the outage state when the API is unreachable', () => {
     const html = render({ history: [{ at: 1_000, latencyMs: null, httpStatus: 0, payload: null, raw: null }] })
