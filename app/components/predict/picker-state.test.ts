@@ -8,6 +8,7 @@ import {
   formMatchesVariant,
   nextActiveIndex,
   sortYearsDescending,
+  specToFormValues,
   validateVehicleForm,
   variantToFormValues,
 } from './picker-state'
@@ -60,11 +61,14 @@ describe('formMatchesVariant', () => {
 })
 
 describe('findClosestMake', () => {
-  const makes = ['Toyota', 'Honda', 'Ford', 'Hyundai', 'Mazda']
+  const makes = ['BMW', 'Kia', 'Ram', 'Toyota', 'Honda', 'Ford', 'Hyundai', 'Mazda']
 
-  it('finds typo and prefix matches within edit distance 2 and returns undefined for gibberish', () => {
+  it('finds typo and prefix matches while avoiding false hints on short unrelated inputs', () => {
     expect(findClosestMake('Toyta', makes)).toBe('Toyota')
     expect(findClosestMake('hond', makes)).toBe('Honda')
+    expect(findClosestMake('bm', makes)).toBe('BMW')
+    expect(findClosestMake('a', makes)).toBeUndefined()
+    expect(findClosestMake('car', makes)).toBeUndefined()
     expect(findClosestMake('asdfasdgf', makes)).toBeUndefined()
     expect(findClosestMake('', makes)).toBeUndefined()
   })
@@ -173,5 +177,26 @@ describe('buildCompareHref', () => {
     expect(params.get('co2')).toBe('184')
     expect(params.get('comb')).toBe('7.9')
     expect(params.get('predicted')).toBe('0')
+  })
+
+  it('formats normalized spec values cleanly via specToFormValues without stray whitespace or casing', () => {
+    const normalized = specToFormValues({
+      year: 2024,
+      make: 'Toyota',
+      cls: 'Compact',
+      engine: 2.5,
+      cyl: 4,
+      trans: 'AV',
+      fuel: 'X',
+    })
+    expect(normalized).toEqual({
+      year: '2024',
+      make: 'Toyota',
+      cls: 'Compact',
+      engine: '2.5',
+      cyl: 4,
+      trans: 'AV',
+      fuel: 'X',
+    })
   })
 })

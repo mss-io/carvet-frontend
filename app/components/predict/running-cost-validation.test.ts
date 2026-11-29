@@ -26,12 +26,18 @@ describe('validateRunningCostInputs', () => {
     }
   })
 
-  it('rejects negative numbers and values above the upper bounds', () => {
+  it('rejects negative numbers, negative zero, and values above the upper bounds', () => {
     const neg = validateRunningCostInputs('-500', '-1.5')
     expect(neg.km).toBeNull()
     expect(neg.price).toBeNull()
     expect(neg.errors.km).toBe('Must be 0 or greater.')
     expect(neg.errors.price).toBe('Must be 0 or greater.')
+
+    const negZero = validateRunningCostInputs('-0', '-0.0')
+    expect(negZero.km).toBeNull()
+    expect(negZero.price).toBeNull()
+    expect(negZero.errors.km).toBe('Must be 0 or greater.')
+    expect(negZero.errors.price).toBe('Must be 0 or greater.')
 
     const over = validateRunningCostInputs('500001', '20.01')
     expect(over.km).toBeNull()

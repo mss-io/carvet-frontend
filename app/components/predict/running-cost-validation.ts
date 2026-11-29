@@ -32,7 +32,7 @@ function parseBounded(
   if (!Number.isFinite(n)) {
     return { value: null, error: 'Enter a valid number.' }
   }
-  if (n < min) {
+  if (n < min || (min >= 0 && trimmed.startsWith('-'))) {
     return { value: null, error: `Must be ${min} or greater.` }
   }
   if (n > max) {

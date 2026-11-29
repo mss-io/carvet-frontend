@@ -21,16 +21,20 @@ export const DEFAULT_FORM_VALUES: FormValues = {
   fuel: 'X',
 }
 
-export function variantToFormValues(v: VehicleVariant): FormValues {
+export function specToFormValues(spec: VehicleSpec): FormValues {
   return {
-    year: String(v.year),
-    make: v.make,
-    cls: v.cls,
-    engine: v.engine.toFixed(1),
-    cyl: v.cyl,
-    trans: v.trans,
-    fuel: v.fuel,
+    year: String(spec.year),
+    make: spec.make,
+    cls: spec.cls,
+    engine: spec.engine.toFixed(1),
+    cyl: spec.cyl,
+    trans: spec.trans,
+    fuel: spec.fuel,
   }
+}
+
+export function variantToFormValues(v: VehicleVariant): FormValues {
+  return specToFormValues(v)
 }
 
 export function formMatchesVariant(values: FormValues, variant: VehicleVariant | null): boolean {
@@ -75,15 +79,14 @@ function levenshtein(a: string, b: string): number {
 
 export function findClosestMake(input: string, makes: readonly string[]): string | undefined {
   const needle = input.trim().toLowerCase()
-  if (!needle) return undefined
+  if (needle.length < 2) return undefined
 
-  if (needle.length >= 2) {
-    const prefixHit = makes.find((m) => m.toLowerCase().startsWith(needle))
-    if (prefixHit) return prefixHit
-  }
+  const prefixHit = makes.find((m) => m.toLowerCase().startsWith(needle))
+  if (prefixHit) return prefixHit
 
+  const maxDist = needle.length <= 3 ? 1 : 2
   let best: string | undefined
-  let bestDist = 3
+  let bestDist = maxDist + 1
   for (const make of makes) {
     const dist = levenshtein(needle, make.toLowerCase())
     if (dist < bestDist) {

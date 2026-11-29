@@ -5,6 +5,7 @@ import {
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
+  specToFormValues,
   validateVehicleForm,
   variantToFormValues,
   type FormValues,
@@ -77,7 +78,7 @@ export default function Predict() {
       if (!guard.isLatest(id)) return
       setState({ kind: 'result', prediction })
       setPrevious(prediction)
-      setResultSnapshot({ values: formValues, model: matched ? matched.model : null })
+      setResultSnapshot({ values: specToFormValues(spec), model: matched ? matched.model : null })
       if (shouldScroll) scrollResultsIfOffscreen()
     } catch (err) {
       if (!guard.isLatest(id)) return
