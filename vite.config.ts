@@ -13,12 +13,18 @@ export default defineConfig({
       plugins: [['babel-plugin-react-compiler', {}]],
     }),
   ],
+  // React Router prerenders through Vite's preview server, which would otherwise inherit
+  // the dev /api proxy and send /api/health (a prerendered page) to the local API.
+  preview: { proxy: {} },
   server: {
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
+        // Mirror the Worker: a browser opening /api/health gets the dashboard page, not JSON.
+        bypass: (req) =>
+          req.url?.split('?')[0] === '/api/health' && req.headers.accept?.includes('text/html') ? req.url : undefined,
       },
     },
   },

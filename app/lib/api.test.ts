@@ -255,3 +255,23 @@ describe("API calls with fake fetch", () => {
     ]);
   });
 });
+
+describe("fetchHealth", () => {
+  it("returns status, body and latency for any HTTP status", async () => {
+    const { fetchHealth } = await import("./api");
+    const ticks = [100, 142];
+    const fake = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ status: "degraded" }), { status: 503, headers: { "Content-Type": "application/json" } }),
+    );
+    const res = await fetchHealth(fake, () => ticks.shift()!);
+    expect(res).toEqual({ httpStatus: 503, body: { status: "degraded" }, latencyMs: 42 });
+    expect(fake).toHaveBeenCalledWith("/api/health", expect.objectContaining({ headers: { Accept: "application/json" } }));
+  });
+
+  it("does not throw on network failure or a non-JSON body", async () => {
+    const { fetchHealth } = await import("./api");
+    expect(await fetchHealth(async () => { throw new TypeError("offline"); })).toEqual({ httpStatus: 0, body: null, latencyMs: null });
+    const html = await fetchHealth(async () => new Response("<html>", { status: 502 }), () => 0);
+    expect(html).toEqual({ httpStatus: 502, body: null, latencyMs: 0 });
+  });
+});

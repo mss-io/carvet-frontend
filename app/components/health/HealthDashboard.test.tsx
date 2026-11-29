@@ -1,0 +1,67 @@
+import { renderToString } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import ApiHealth, { meta } from '../../routes/api-health'
+import { HealthDashboard, type HealthDashboardProps } from './HealthDashboard'
+import { parseHealth, type HealthSample } from './health-view'
+
+const strip = (s: string) => s.replace(/<!-- -->/g, '')
+
+const body = { status: 'ok', model_version: 'v1', model_sha256_ok: true, search_rows: 29181, db: 'ok', uptime_s: 11082 }
+const ok: HealthSample = { at: 1_000, latencyMs: 87, httpStatus: 200, payload: parseHealth(body), raw: body }
+
+function render(overrides: Partial<HealthDashboardProps> = {}) {
+  return strip(
+    renderToString(
+      <HealthDashboard
+        history={[ok]}
+        checking={false}
+        now={6_000}
+        nextAt={31_000}
+        autoRefresh
+        appVersion="2.0.1"
+        onCheckNow={() => {}}
+        onToggleAutoRefresh={() => {}}
+        {...overrides}
+      />,
+    ),
+  )
+}
+
+describe('ApiHealth route', () => {
+  it('prerenders a checking state without fetching', () => {
+    const html = strip(renderToString(<MemoryRouter><ApiHealth /></MemoryRouter>))
+    expect(html).toContain('API health')
+    expect(html).toContain('Checking status…')
+    expect(html).toContain('Waiting for the first check')
+    expect(html).not.toContain('<main')
+  })
+  it('keeps the title', () => {
+    expect(meta({} as never)[0]).toEqual({ title: 'CarVet · API health' })
+  })
+})
+
+describe('HealthDashboard', () => {
+  it('shows an operational summary with KPIs', () => {
+    const html = render()
+    expect(html).toContain('All systems operational')
+    expect(html).toContain('4 of 4 healthy')
+    expect(html).toContain('3h 4m 47s')
+    expect(html).toContain('87 ms')
+    expect(html).toContain('29,181')
+    expect(html).toContain('SHA-256 checksum verified')
+    expect(html).toContain('next in 25s')
+    expect(html).toContain('CarVet frontend v2.0.1')
+  })
+  it('shows the outage state when the API is unreachable', () => {
+    const html = render({ history: [{ at: 1_000, latencyMs: null, httpStatus: 0, payload: null, raw: null }] })
+    expect(html).toContain('API unreachable')
+    expect(html).toContain('No response')
+  })
+  it('shows degraded when the model checksum fails', () => {
+    const bad = { ...body, model_sha256_ok: false }
+    const html = render({ history: [{ ...ok, payload: parseHealth(bad), raw: bad }] })
+    expect(html).toContain('Degraded service')
+    expect(html).toContain('Mismatch')
+  })
+})

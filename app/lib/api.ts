@@ -238,3 +238,33 @@ export async function fetchVehicleVariants(
     },
   }));
 }
+
+export interface HealthResponse {
+  /** HTTP status, or 0 when the request never completed. */
+  httpStatus: number;
+  /** Parsed JSON body, or null when absent or not JSON. */
+  body: unknown;
+  /** Round-trip time in ms, or null when the request never completed. */
+  latencyMs: number | null;
+}
+
+/** Unlike the other calls, health never throws: a failing API is data for the status page. */
+export async function fetchHealth(
+  fetchImpl: typeof fetch = globalThis.fetch,
+  now: () => number = () => performance.now(),
+): Promise<HealthResponse> {
+  const start = now();
+  let response: Response;
+  try {
+    response = await fetchImpl("/api/health", { headers: { Accept: "application/json" }, cache: "no-store" });
+  } catch {
+    return { httpStatus: 0, body: null, latencyMs: null };
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  return { httpStatus: response.status, body, latencyMs: now() - start };
+}
