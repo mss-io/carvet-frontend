@@ -32,8 +32,8 @@
   <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="700">
     <rect x="80" y="506" width="330" height="56" rx="28" fill="#ffffff" fill-opacity="0.12" stroke="#68fadd" stroke-opacity="0.6"/>
     <text x="245" y="543" text-anchor="middle" fill="#ffffff">±0.63 L/100 km error</text>
-    <rect x="430" y="506" width="330" height="56" rx="28" fill="#ffffff" fill-opacity="0.12" stroke="#68fadd" stroke-opacity="0.6"/>
-    <text x="595" y="543" text-anchor="middle" fill="#ffffff">29,215 NRCan records</text>
+    <rect x="430" y="506" width="400" height="56" rx="28" fill="#ffffff" fill-opacity="0.12" stroke="#68fadd" stroke-opacity="0.6"/>
+    <text x="630" y="543" text-anchor="middle" fill="#ffffff">25,822 unique NRCan records</text>
   </g>
   <text x="1120" y="543" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#68fadd">carvet.mss.io</text>
 </svg>
