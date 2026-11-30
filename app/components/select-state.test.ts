@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { filterOptions, keyToAction, moveActive, panelPlacement, typeAheadIndex } from './select-state'
+import {
+  filterOptions,
+  keyToAction,
+  moveActive,
+  panelMaxHeight,
+  panelPlacement,
+  queryFromClosedInput,
+  toggleOnInputClick,
+  typeAheadIndex,
+} from './select-state'
 
 const opts = [
   { value: 'a', label: 'Acura' },
@@ -65,5 +74,32 @@ describe('panelPlacement', () => {
     expect(panelPlacement({ top: 100, bottom: 144 }, 800, 256)).toBe('below')
     expect(panelPlacement({ top: 600, bottom: 644 }, 800, 256)).toBe('above')
     expect(panelPlacement({ top: 50, bottom: 94 }, 200, 256)).toBe('below')
+  })
+})
+
+describe('toggleOnInputClick', () => {
+  it('keeps an open searchable panel open when the text is clicked, otherwise toggles', () => {
+    expect(toggleOnInputClick(true, true)).toBe(false)
+    expect(toggleOnInputClick(true, false)).toBe(true)
+    expect(toggleOnInputClick(false, true)).toBe(true)
+    expect(toggleOnInputClick(false, false)).toBe(true)
+  })
+})
+
+describe('queryFromClosedInput', () => {
+  it('drops the selected label when typing into a closed field appends to it', () => {
+    expect(queryFromClosedInput('Toyotaa', 'Toyota')).toBe('a')
+    expect(queryFromClosedInput('Toyota', 'Toyota')).toBe('')
+    expect(queryFromClosedInput('b', 'Toyota')).toBe('b')
+    expect(queryFromClosedInput('Hon', '')).toBe('Hon')
+  })
+})
+
+describe('panelMaxHeight', () => {
+  it('caps the panel to the room on its side, with a usable floor', () => {
+    expect(panelMaxHeight({ top: 100, bottom: 144 }, 800, 'below', 256)).toBe(256)
+    expect(panelMaxHeight({ top: 100, bottom: 144 }, 300, 'below', 256)).toBe(148)
+    expect(panelMaxHeight({ top: 200, bottom: 244 }, 300, 'above', 256)).toBe(192)
+    expect(panelMaxHeight({ top: 20, bottom: 64 }, 120, 'below', 256)).toBe(96)
   })
 })

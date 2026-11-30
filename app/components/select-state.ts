@@ -68,3 +68,30 @@ export function panelPlacement(
   const below = viewportHeight - rect.bottom
   return below < panelHeight && rect.top > below ? 'above' : 'below'
 }
+
+/** Whether a click on the control toggles the panel. An open searchable panel stays open so the user can place the caret. */
+export function toggleOnInputClick(open: boolean, searchable: boolean): boolean {
+  return !(open && searchable)
+}
+
+/**
+ * Filter text when typing reaches a closed searchable field without a keydown we could act on
+ * (Android virtual keyboards send key "Unidentified"): the browser appended to the shown label.
+ */
+export function queryFromClosedInput(nextValue: string, selectedLabel: string): string {
+  return selectedLabel && nextValue.startsWith(selectedLabel) ? nextValue.slice(selectedLabel.length) : nextValue
+}
+
+const PANEL_GAP = 8
+const PANEL_MIN_HEIGHT = 96
+
+/** Caps the panel to the room on its side of the control, never below a usable floor. */
+export function panelMaxHeight(
+  rect: { top: number; bottom: number },
+  viewportHeight: number,
+  placement: 'below' | 'above',
+  maxHeight: number,
+): number {
+  const room = (placement === 'below' ? viewportHeight - rect.bottom : rect.top) - PANEL_GAP
+  return Math.min(maxHeight, Math.max(PANEL_MIN_HEIGHT, room))
+}

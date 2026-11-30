@@ -4,7 +4,10 @@ import {
   filterOptions,
   keyToAction,
   moveActive,
+  panelMaxHeight,
   panelPlacement,
+  queryFromClosedInput,
+  toggleOnInputClick,
   typeAheadIndex,
   type SelectOption,
 } from './select-state'
@@ -52,6 +55,7 @@ export function Select({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(-1)
   const [placement, setPlacement] = useState<'below' | 'above'>('below')
+  const [maxHeight, setMaxHeight] = useState(PANEL_HEIGHT)
   const rootRef = useRef<HTMLDivElement>(null)
   const typeAhead = useRef({ text: '', at: 0 })
 
@@ -62,7 +66,11 @@ export function Select({
   function openPanel() {
     if (disabled) return
     const rect = rootRef.current?.getBoundingClientRect()
-    if (rect) setPlacement(panelPlacement(rect, window.innerHeight, PANEL_HEIGHT))
+    if (rect) {
+      const nextPlacement = panelPlacement(rect, window.innerHeight, PANEL_HEIGHT)
+      setPlacement(nextPlacement)
+      setMaxHeight(panelMaxHeight(rect, window.innerHeight, nextPlacement, PANEL_HEIGHT))
+    }
     setOpen(true)
     setQuery('')
     setActive(selectedIndex >= 0 ? selectedIndex : options.length > 0 ? 0 : -1)
@@ -139,8 +147,11 @@ export function Select({
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
     if (!searchable) return
-    const next = e.target.value
-    if (!open) openPanel()
+    let next = e.target.value
+    if (!open) {
+      next = queryFromClosedInput(next, selected?.label ?? '')
+      openPanel()
+    }
     setQuery(next)
     setActive(filterOptions(options, next).length > 0 ? 0 : -1)
   }
@@ -172,7 +183,11 @@ export function Select({
         }${extra}`}
         value={editing ? query : (selected?.label ?? '')}
         onChange={onInputChange}
-        onClick={() => (open ? closePanel() : openPanel())}
+        onClick={() => {
+          if (!toggleOnInputClick(open, searchable)) return
+          if (open) closePanel()
+          else openPanel()
+        }}
         onKeyDown={onKeyDown}
         onBlur={closePanel}
       />
@@ -187,7 +202,8 @@ export function Select({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute left-0 right-0 z-30 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 ${
+          style={{ maxHeight }}
+          className={`absolute left-0 right-0 z-30 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 ${
             placement === 'above' ? 'bottom-full mb-1' : 'top-full mt-1'
           }`}
           onMouseDown={(e) => e.preventDefault()}
