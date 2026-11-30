@@ -1,3 +1,5 @@
+import { GLOSSARY } from '../../lib/glossary'
+import { InfoTooltip } from '../InfoTooltip'
 import type { Kpis } from './explore-view'
 
 const VALUE = 'font-headline-lg text-headline-lg tabular-nums'
@@ -24,12 +26,18 @@ export function KpiCards({ kpis }: { kpis: Kpis }) {
         <p className={VALUE}>{kpis.classes}</p>
       </div>
       <div className="card p-4">
-        <span className="eyebrow">Mean CO₂ (g/km)</span>
+        <span className="eyebrow">
+          Mean CO₂ (g/km)
+          <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+        </span>
         <p className={VALUE}>{kpis.co2}</p>
         <p className={NOTE}>{kpis.co2Range}</p>
       </div>
       <div className="card p-4">
-        <span className="eyebrow">Mean fuel (L/100 km)</span>
+        <span className="eyebrow">
+          Mean fuel (L/100 km)
+          <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+        </span>
         <p className={VALUE}>{kpis.fuel}</p>
         <p className={NOTE}>{kpis.fuelRange}</p>
       </div>

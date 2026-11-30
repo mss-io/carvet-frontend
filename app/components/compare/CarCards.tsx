@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import { annualCost, fmt, vehicleName } from '../../lib/carvet'
+import { GLOSSARY } from '../../lib/glossary'
 import type { VehicleRecord } from '../../lib/types'
 import { carImage, fuelLabel, transLabel } from '../../lib/vehicle-labels'
 import { Icon } from '../Icon'
+import { InfoTooltip } from '../InfoTooltip'
 
 export interface CompareVehicle extends VehicleRecord {
   predicted?: boolean
@@ -84,7 +86,10 @@ export function CarCards({
         <p className="font-body-sm text-body-sm text-on-surface-variant">{r.model}</p>
 
         <div className="metric-box box-co2 mt-1">
-          <span className="eyebrow">CO₂ emissions</span>
+          <span className="eyebrow">
+            CO₂ emissions
+            <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+          </span>
           <p>
             <span className={`text-display-mobile tabular-nums ${win ? 'text-primary' : 'text-on-surface'}`}>{r.co2}</span>{' '}
             <span className="text-on-surface-variant">g/km</span>
@@ -92,7 +97,10 @@ export function CarCards({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="metric-box box-fuel">
-            <span className="eyebrow">Fuel use</span>
+            <span className="eyebrow">
+              Fuel use
+              <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+            </span>
             <p className="font-title text-title tabular-nums">
               {r.comb.toFixed(1)} <span className="font-body-sm text-on-surface-variant">L/100km</span>
             </p>

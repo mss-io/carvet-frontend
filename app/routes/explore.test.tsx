@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { GLOSSARY } from '../lib/glossary'
 import Explore, { meta } from './explore'
 
 // R2: strip React's text-node separators before asserting on text.
@@ -53,5 +54,10 @@ describe('Explore', () => {
     const m = meta({} as never)
     expect(m[0]).toEqual({ title: 'CarVet · Explore' })
     expect(m[1]).toMatchObject({ name: 'description' })
+  })
+
+  it('adds help tooltips to the CO₂ and fuel KPIs and the primary target', () => {
+    expect(out.split(GLOSSARY.co2)).toHaveLength(2)
+    expect(out.split(GLOSSARY.combined)).toHaveLength(3)
   })
 })

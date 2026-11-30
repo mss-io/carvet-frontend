@@ -14,8 +14,10 @@ import {
 } from '../components/explore/explore-view'
 import { KpiCards } from '../components/explore/KpiCards'
 import { Icon } from '../components/Icon'
+import { InfoTooltip } from '../components/InfoTooltip'
 import { loadCsv, stats } from '../lib/data'
 import { fmt } from '../lib/carvet'
+import { GLOSSARY } from '../lib/glossary'
 import { MODEL_FACTS, modelSetSummary } from '../lib/model-facts'
 import type { CsvRow } from '../lib/types'
 import { pageMeta } from '../lib/seo'
@@ -74,7 +76,10 @@ export default function Explore() {
             <Icon name="target" className="text-xl text-primary" />
             <div>
               <span className="eyebrow">Primary target</span>
-              <p className="font-title text-title">Combined fuel (L/100 km)</p>
+              <p className="font-title text-title">
+                Combined fuel (L/100 km)
+                <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+              </p>
             </div>
           </div>
         </div>

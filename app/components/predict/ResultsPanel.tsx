@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import { fmt, fmtSigned } from '../../lib/carvet'
 import type { Prediction } from '../../lib/types'
+import { GLOSSARY } from '../../lib/glossary'
 import { Co2BandChip } from '../Co2BandChip'
 import { Icon } from '../Icon'
+import { InfoTooltip } from '../InfoTooltip'
 
 export type ResultState =
   | { kind: 'idle' }
@@ -95,7 +97,10 @@ export function ResultsPanel({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
             <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-2">
               <div className="flex justify-between items-start">
-                <span className="eyebrow">CO₂ emissions</span>
+                <span className="eyebrow">
+                  CO₂ emissions
+                  <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+                </span>
                 <span title="Bands: under 100 low · 100–165 moderate · 165–225 elevated · over 225 severe (g/km). Dataset mean 274 g/km.">
                   <Co2BandChip gkm={headlineCo2} />
                 </span>
@@ -128,7 +133,10 @@ export function ResultsPanel({
 
             <div className="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-2">
               <div className="flex justify-between items-start">
-                <span className="eyebrow">Combined fuel</span>
+                <span className="eyebrow">
+                  Combined fuel
+                  <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+                </span>
                 <span className="font-code text-label-sm text-on-surface-variant">
                   {hasOfficial ? 'Lab rated' : 'Predicted'}
                 </span>
@@ -165,7 +173,10 @@ export function ResultsPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="eyebrow">CO₂ emissions</span>
+                    <span className="eyebrow">
+                  CO₂ emissions
+                  <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+                </span>
                     <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
                       {fmtSigned(co2Delta)} g/km
                     </span>
@@ -189,7 +200,10 @@ export function ResultsPanel({
                 </div>
                 <div className="rounded-lg bg-white p-3 border border-slate-100 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="eyebrow">Combined fuel</span>
+                    <span className="eyebrow">
+                  Combined fuel
+                  <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+                </span>
                     <span className="chip bg-surface-container-low text-on-surface-variant font-code tabular-nums">
                       {fmtSigned(fuelDelta, 2)} L/100
                     </span>

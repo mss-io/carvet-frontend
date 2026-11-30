@@ -1,6 +1,10 @@
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { CarCards } from '../components/compare/CarCards'
+import { CompareResults } from '../components/compare/CompareResults'
+import { stats } from '../lib/data'
+import { GLOSSARY } from '../lib/glossary'
 import Compare, { meta } from './compare'
 
 // Strip React's text-node separators before asserting on text.
@@ -33,5 +37,18 @@ describe('Compare', () => {
       content:
         'CarVet: predicting combined fuel consumption and CO₂ emissions from vehicle specifications, by Team Moneyball.',
     })
+  })
+
+  it('adds help tooltips to car cards and the CO₂ chart', () => {
+    const selected = stats.presets.predict.slice(0, 2).map(({ record }) => record)
+    const cards = renderToString(
+      <MemoryRouter>
+        <CarCards selected={selected} km={20000} price={1.65} readyForQuickStart onRemove={() => {}} onQuickStart={() => {}} />
+      </MemoryRouter>,
+    ).replace(/<!-- -->/g, '')
+    expect(cards.split(GLOSSARY.co2)).toHaveLength(3)
+    expect(cards.split(GLOSSARY.combined)).toHaveLength(3)
+    const results = renderToString(<CompareResults selected={selected} km={20000} price={1.65} />).replace(/<!-- -->/g, '')
+    expect(results).toContain(GLOSSARY.co2)
   })
 })
