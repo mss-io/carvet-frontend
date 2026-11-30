@@ -43,7 +43,7 @@ Previews do **not** inherit the production settings. They get only:
   npx wrangler preview base-config secret put ACCESS_CLIENT_ID
   npx wrangler preview base-config secret put ACCESS_CLIENT_SECRET
   ```
-  Base secrets are copied into a Preview when it is created or rebuilt. To give one existing Preview a different value without rebuilding, run `npx wrangler preview secret put ACCESS_CLIENT_ID --name <branch>`. Check what a Preview has with `npx wrangler preview secret list --name <branch>`, which shows names only.
+  Base secrets are copied into a Preview only when it is **first created**. Rebuilding an existing Preview does not pick them up. If a Preview existed before the base secrets were set, give it the secrets directly with `npx wrangler preview secret put ACCESS_CLIENT_ID --name <branch>` (and `ACCESS_CLIENT_SECRET`). Check what a Preview has with `npx wrangler preview secret list --name <branch>`, which shows names only. If the secrets are missing, `/api/*` on the Preview returns `502` JSON.
 
 To turn previews on: Workers & Pages → `carvet` → **Settings** → **Builds** → **Builds for Preview branches**. The preview command is `npx wrangler preview`.
 
