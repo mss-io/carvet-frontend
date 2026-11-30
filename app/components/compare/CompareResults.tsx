@@ -23,8 +23,10 @@ function Verdict({ selected, km, prices }: { selected: VehicleRecord[]; km: numb
   const withCost = selected
     .map((r) => ({ r, c: annualCost(r.comb, km, priceForFuel(prices, r.fuel)) }))
     .filter((x): x is { r: VehicleRecord; c: number } => x.c != null)
-  const cheapest = withCost.length ? withCost.reduce((a, b) => (b.c < a.c ? b : a)) : null
-  const costliest = withCost.length ? withCost.reduce((a, b) => (b.c > a.c ? b : a)) : null
+  // Rank by cost only when every car has one; a blank grade price would otherwise skew the claim.
+  const allCosted = withCost.length > 0 && withCost.length === selected.length
+  const cheapest = allCosted ? withCost.reduce((a, b) => (b.c < a.c ? b : a)) : null
+  const costliest = allCosted ? withCost.reduce((a, b) => (b.c > a.c ? b : a)) : null
 
   const co2Drop = worst.co2 > 0 ? Math.round(((worst.co2 - greenest.co2) / worst.co2) * 100) : 0
   const saveYr = cheapest && costliest ? costliest.c - cheapest.c : 0

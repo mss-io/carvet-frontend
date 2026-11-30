@@ -106,7 +106,15 @@ describe('Compare', () => {
     expect(cards).toContain('—')
     const results = strip(renderToString(<CompareResults selected={[regular, premium]} km={20000} prices={prices} />))
     expect(results).not.toContain('NaN')
-    expect(results).toContain(`${vehicleName(regular)} is cheapest to run`)
+    expect(results).toContain(`${vehicleName(premium)} is greenest`)
+  })
+
+  it('makes no cheapest or savings claim while any car has no cost', () => {
+    const prices = { ...defaultFuelPriceInputs(), X: '1.00', Z: '' }
+    const results = strip(renderToString(<CompareResults selected={[regular, premium]} km={20000} prices={prices} />))
+    expect(results).not.toContain('cheapest')
+    expect(results).not.toContain('Save $')
+    expect(results).not.toContain('over 5 years')
   })
 
   it('picker shows one input per grade with the given values', () => {
