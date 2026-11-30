@@ -31,6 +31,26 @@ API_ORIGIN=http://10.100.10.105:30001
 
 With the dev backend at `http://10.100.10.105:30001` reachable (or a local one via `CARVET_ADMIN_HOST=localhost uv run uvicorn app.main:app --reload`, with `API_ORIGIN=http://localhost:8000`), run `npm run preview` (`npm run build && wrangler dev`). Because `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` are unset in `.dev.vars`, the Worker forwards directly to `http://10.100.10.105:30001` without Access headers.
 
+## Preview builds (non-`main` branches)
+
+Each pushed branch gets a Preview at `https://<branch>-carvet.<subdomain>.workers.dev` (for example `fix-info-tooltips-15-16-carvet.mssio.workers.dev`). It updates on every push and sends `X-Robots-Tag: noindex`.
+
+Previews do **not** inherit the production settings. They get only:
+
+- **The `previews` block in `wrangler.jsonc`:** `API_ORIGIN` and both rate limiters. The limiters use separate counters (`namespace_id` 2001/2002), so preview traffic never spends production limits. `worker/wrangler-config.test.ts` fails if this block drifts from production. If it is missing, every `/api/*` call on a preview fails with `500 error code: 1101`.
+- **Secrets from the Preview base config.** Set them once:
+  ```sh
+  npx wrangler preview base-config secret put ACCESS_CLIENT_ID
+  npx wrangler preview base-config secret put ACCESS_CLIENT_SECRET
+  ```
+  Base secrets are copied into a Preview when it is created or rebuilt. To give one existing Preview a different value without rebuilding, run `npx wrangler preview secret put ACCESS_CLIENT_ID --name <branch>`. Check what a Preview has with `npx wrangler preview secret list --name <branch>`, which shows names only.
+
+To turn previews on: Workers & Pages → `carvet` → **Settings** → **Builds** → **Builds for Preview branches**. The preview command is `npx wrangler preview`.
+
+The Access Service Auth policy on `carvet-api.mss.io` checks only the service token, not the caller's domain. So a Preview using an allowed token reaches the backend like production does. A `502` JSON from `/api/health` on a Preview means Access rejected the token; the Access authentication logs show why.
+
+For Explore on a Preview, add its origin to the R2 CORS `AllowedOrigins` (below).
+
 ## R2 CORS (Explore page CSV)
 
 If the R2 bucket behind `https://sait-r2.mss.io` does not send CORS headers for your site origin, `/explore` cannot load `carvet/mockup/combined-output.csv` and shows an error status (static KPI cards still render). Add a CORS policy on that R2 bucket in the Cloudflare dashboard:

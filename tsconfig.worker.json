@@ -15,5 +15,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["worker", "worker-configuration.d.ts"]
+  "include": ["worker", "worker-configuration.d.ts"],
+  // Reads wrangler.jsonc with Node APIs, so it is typechecked by tsconfig.node.json instead.
+  "exclude": ["worker/wrangler-config.test.ts"]
 }
