@@ -17,6 +17,7 @@ import { RunningCost } from '../components/predict/RunningCost'
 import { VehicleForm } from '../components/predict/VehicleForm'
 import { vehicleName } from '../lib/carvet'
 import { ApiError, fetchMeta, predict, stats } from '../lib/data'
+import { predictPriceInput } from '../lib/fuel-prices'
 import { createLatestGuard } from '../lib/latest-guard'
 import type { ApiMeta, FieldError, Prediction, VehicleSpec, VehicleVariant } from '../lib/types'
 import { pageMeta } from '../lib/seo'
@@ -42,7 +43,8 @@ export default function Predict() {
   const [picked, setPicked] = useState<VehicleVariant | null>(null)
   const [pickerResetKey, setPickerResetKey] = useState(0)
   const [km, setKm] = useState('20000')
-  const [price, setPrice] = useState('1.65')
+  // null until the user types a price (or the hash carries one); until then it follows the shown result's fuel.
+  const [userPrice, setUserPrice] = useState<string | null>(null)
 
   const [apiMeta, setApiMeta] = useState<ApiMeta | null>(null)
   const [metaUnavailable, setMetaUnavailable] = useState(false)
@@ -115,7 +117,7 @@ export default function Predict() {
     const { km: kmHash, price: priceHash, specPatch } = readPredictHash(location.hash)
     // oxlint-disable-next-line react/set-state-in-effect
     if (kmHash !== null) setKm(kmHash)
-    if (priceHash !== null) setPrice(priceHash)
+    if (priceHash !== null) setUserPrice(priceHash)
 
     // Use the list spelling for a hash make; keep an unknown one so validation can offer a hint.
     if (specPatch.make !== undefined) specPatch.make = preferListMake(specPatch.make, makeValues)
@@ -274,9 +276,9 @@ export default function Predict() {
                 : null
             }
             km={km}
-            price={price}
+            price={predictPriceInput(userPrice, resultSnapshot?.values.fuel ?? values.fuel)}
             onKmChange={setKm}
-            onPriceChange={setPrice}
+            onPriceChange={setUserPrice}
           />
         </div>
       </div>

@@ -35,3 +35,8 @@ export function priceForFuel(prices: FuelPriceInputs, fuel: string): number | nu
 export function defaultPriceInput(fuel: string): string {
   return defaultFuelPriceInputs()[normalizeFuel(fuel)]
 }
+
+/** Predict's price box: the user's typed value (even empty) wins; otherwise the fuel's default. */
+export function predictPriceInput(userPrice: string | null, fuel: string): string {
+  return userPrice ?? defaultPriceInput(fuel)
+}

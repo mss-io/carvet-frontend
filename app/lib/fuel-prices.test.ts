@@ -4,6 +4,7 @@ import {
   defaultFuelPriceInputs,
   defaultPriceInput,
   gradesInCompare,
+  predictPriceInput,
   priceForFuel,
 } from './fuel-prices'
 
@@ -37,6 +38,16 @@ describe('fuel prices', () => {
     expect(priceForFuel({ ...defaults, Z: '' }, 'Z')).toBeNull()
     expect(priceForFuel({ ...defaults, Z: '-1' }, 'Z')).toBeNull()
     expect(priceForFuel({ ...defaults, Z: 'abc' }, 'Z')).toBeNull()
+  })
+
+  it('predictPriceInput follows the fuel until typed', () => {
+    expect(predictPriceInput(null, 'Z')).toBe('1.95')
+    expect(predictPriceInput(null, 'D')).toBe('2.00')
+  })
+
+  it('predictPriceInput keeps a typed price', () => {
+    expect(predictPriceInput('1.80', 'D')).toBe('1.80')
+    expect(predictPriceInput('', 'Z')).toBe('')
   })
 
   it('defaultPriceInput follows the grade', () => {
