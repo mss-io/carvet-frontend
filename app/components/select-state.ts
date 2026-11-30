@@ -32,10 +32,19 @@ export function typeAheadIndex(options: SelectOption[], buffer: string, from: nu
   return -1
 }
 
-export function keyToAction(key: string, opts: { open: boolean; searchable: boolean; altKey: boolean }): SelectAction {
+/**
+ * `typing` is true while a type-ahead buffer is active (non-searchable), so Space joins the word.
+ * Enter on a closed control does nothing here, so it falls through and submits the form.
+ * Home/End stay with the caret in a searchable filter box.
+ */
+export function keyToAction(
+  key: string,
+  opts: { open: boolean; searchable: boolean; altKey: boolean; typing?: boolean },
+): SelectAction {
+  const spaceIsText = opts.searchable || !!opts.typing
   if (!opts.open) {
-    if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter') return 'open'
-    if (key === ' ' && !opts.searchable) return 'open'
+    if (key === 'ArrowDown' || key === 'ArrowUp') return 'open'
+    if (key === ' ' && !spaceIsText) return 'open'
     return 'none'
   }
   if (opts.altKey && key === 'ArrowUp') return 'close'
@@ -45,19 +54,25 @@ export function keyToAction(key: string, opts: { open: boolean; searchable: bool
     case 'ArrowUp':
       return 'prev'
     case 'Home':
-      return 'first'
+      return opts.searchable ? 'none' : 'first'
     case 'End':
-      return 'last'
+      return opts.searchable ? 'none' : 'last'
     case 'Enter':
       return 'pick'
     case ' ':
-      return opts.searchable ? 'none' : 'pick'
+      return spaceIsText ? 'none' : 'pick'
     case 'Escape':
     case 'Tab':
       return 'close'
     default:
       return 'none'
   }
+}
+
+/** Where type-ahead starts searching: from the top with no selection; a growing buffer keeps the current match. */
+export function typeAheadStart(current: number, bufferLength: number): number {
+  if (current < 0) return -1
+  return bufferLength > 1 ? current - 1 : current
 }
 
 export function panelPlacement(

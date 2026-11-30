@@ -3,6 +3,7 @@ import { createLatestGuard } from '../../lib/latest-guard'
 import type { VehicleVariant } from '../../lib/types'
 import {
   canonicalMake,
+  preferListMake,
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   findClosestMake,
@@ -47,6 +48,11 @@ describe('formMatchesVariant', () => {
     const values = variantToFormValues(rav4Variant)
     expect(formMatchesVariant(values, rav4Variant)).toBe(true)
     expect(formMatchesVariant({ ...values, engine: '2.50' }, rav4Variant)).toBe(true)
+  })
+
+  it('treats a make that differs only in case as unedited', () => {
+    const values = variantToFormValues(rav4Variant)
+    expect(formMatchesVariant({ ...values, make: rav4Variant.make.toUpperCase() }, rav4Variant)).toBe(true)
   })
 
   it('returns false when variant is null or any of the 7 fields is edited', () => {
@@ -222,5 +228,14 @@ describe('canonicalMake', () => {
     expect(canonicalMake('  BMW ', ['BMW'])).toBe('BMW')
     expect(canonicalMake('Toyta', ['Toyota'])).toBe('')
     expect(canonicalMake('', ['Toyota'])).toBe('')
+  })
+})
+
+describe('preferListMake', () => {
+  it('uses the list spelling when one matches, and keeps the input unchanged otherwise', () => {
+    expect(preferListMake('toyota', ['Toyota'])).toBe('Toyota')
+    expect(preferListMake('Toyta', ['Toyota'])).toBe('Toyta')
+    expect(preferListMake('Genesis', ['Toyota'])).toBe('Genesis')
+    expect(preferListMake('', ['Toyota'])).toBe('')
   })
 })

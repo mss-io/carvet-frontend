@@ -56,7 +56,7 @@ export function formMatchesVariant(values: FormValues, variant: VehicleVariant |
   if (!Number.isInteger(year) || !Number.isFinite(engine)) return false
   return (
     year === variant.year &&
-    values.make === variant.make &&
+    values.make.toLowerCase() === variant.make.toLowerCase() &&
     values.cls === variant.cls &&
     Math.round(engine * 10) === Math.round(variant.engine * 10) &&
     values.cyl === variant.cyl &&
@@ -91,6 +91,14 @@ export function canonicalMake(input: string, makes: readonly string[]): string {
   const needle = input.trim().toLowerCase()
   if (!needle) return ''
   return makes.find((m) => m.toLowerCase() === needle) ?? ''
+}
+
+/**
+ * The list spelling when one matches; otherwise the input unchanged, so validation can still offer
+ * a "Did you mean" hint and a make the live API knows survives the fallback list.
+ */
+export function preferListMake(input: string, makes: readonly string[]): string {
+  return canonicalMake(input, makes) || input
 }
 
 export function findClosestMake(input: string, makes: readonly string[]): string | undefined {

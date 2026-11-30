@@ -3,9 +3,9 @@ import { CarSearchPicker } from '../components/predict/CarSearchPicker'
 import { buildFormOptions } from '../components/predict/meta-options'
 import {
   buildCompareHref,
-  canonicalMake,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
+  preferListMake,
   specToFormValues,
   validateVehicleForm,
   variantToFormValues,
@@ -117,8 +117,8 @@ export default function Predict() {
     if (kmHash !== null) setKm(kmHash)
     if (priceHash !== null) setPrice(priceHash)
 
-    // Make is list-only: match a hash make ignoring case; an unknown one becomes '' and fails validation.
-    if (specPatch.make !== undefined) specPatch.make = canonicalMake(specPatch.make, makeValues)
+    // Use the list spelling for a hash make; keep an unknown one so validation can offer a hint.
+    if (specPatch.make !== undefined) specPatch.make = preferListMake(specPatch.make, makeValues)
     const initialValues: FormValues = { ...DEFAULT_FORM_VALUES, ...specPatch }
     if (Object.keys(specPatch).length > 0) setValues(initialValues)
 
@@ -166,7 +166,7 @@ export default function Predict() {
       field === 'cyl'
         ? { cyl: Number(hint) }
         : field === 'make'
-          ? { make: canonicalMake(hint, makeValues) }
+          ? { make: preferListMake(hint, makeValues) }
           : { [field]: hint }
     edit(patch)
   }
@@ -174,7 +174,7 @@ export default function Predict() {
   function handlePickVariant(variant: VehicleVariant) {
     const picked = variantToFormValues(variant)
     // Keep the API's make when it is not in the list; validation then flags it.
-    const nextValues = { ...picked, make: canonicalMake(picked.make, makeValues) || picked.make }
+    const nextValues = { ...picked, make: preferListMake(picked.make, makeValues) }
     setPicked(variant)
     setValues(nextValues)
     setFieldErrors({})

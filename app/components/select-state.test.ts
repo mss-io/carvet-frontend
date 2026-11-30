@@ -8,6 +8,7 @@ import {
   queryFromClosedInput,
   toggleOnInputClick,
   typeAheadIndex,
+  typeAheadStart,
 } from './select-state'
 
 const opts = [
@@ -52,15 +53,17 @@ describe('keyToAction', () => {
     const closed = { open: false, searchable: true, altKey: false }
     expect(keyToAction('ArrowDown', closed)).toBe('open')
     expect(keyToAction('ArrowUp', closed)).toBe('open')
-    expect(keyToAction('Enter', closed)).toBe('open')
+    expect(keyToAction('Enter', closed)).toBe('none')
     expect(keyToAction(' ', closed)).toBe('none')
     expect(keyToAction(' ', { ...closed, searchable: false })).toBe('open')
     expect(keyToAction('Escape', closed)).toBe('none')
     const open = { open: true, searchable: true, altKey: false }
     expect(keyToAction('ArrowDown', open)).toBe('next')
     expect(keyToAction('ArrowUp', open)).toBe('prev')
-    expect(keyToAction('Home', open)).toBe('first')
-    expect(keyToAction('End', open)).toBe('last')
+    expect(keyToAction('Home', open)).toBe('none')
+    expect(keyToAction('End', open)).toBe('none')
+    expect(keyToAction('Home', { ...open, searchable: false })).toBe('first')
+    expect(keyToAction('End', { ...open, searchable: false })).toBe('last')
     expect(keyToAction('Enter', open)).toBe('pick')
     expect(keyToAction('Escape', open)).toBe('close')
     expect(keyToAction('Tab', open)).toBe('close')
@@ -101,5 +104,23 @@ describe('panelMaxHeight', () => {
     expect(panelMaxHeight({ top: 100, bottom: 144 }, 300, 'below', 256)).toBe(148)
     expect(panelMaxHeight({ top: 200, bottom: 244 }, 300, 'above', 256)).toBe(192)
     expect(panelMaxHeight({ top: 20, bottom: 64 }, 120, 'below', 256)).toBe(96)
+  })
+})
+
+describe('keyToAction while typing ahead', () => {
+  it('lets Enter submit the form when closed and treats Space as a letter mid type-ahead', () => {
+    expect(keyToAction('Enter', { open: false, searchable: false, altKey: false })).toBe('none')
+    expect(keyToAction(' ', { open: false, searchable: false, altKey: false, typing: true })).toBe('none')
+    expect(keyToAction(' ', { open: true, searchable: false, altKey: false, typing: true })).toBe('none')
+    expect(keyToAction(' ', { open: true, searchable: false, altKey: false, typing: false })).toBe('pick')
+  })
+})
+
+describe('typeAheadStart', () => {
+  it('searches from the start when nothing is selected, and keeps the current match while the buffer grows', () => {
+    expect(typeAheadStart(-1, 1)).toBe(-1)
+    expect(typeAheadStart(-1, 2)).toBe(-1)
+    expect(typeAheadStart(3, 1)).toBe(3)
+    expect(typeAheadStart(3, 2)).toBe(2)
   })
 })

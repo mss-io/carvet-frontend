@@ -131,11 +131,12 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fMake" className="font-label-md text-label-md">
+          <label id="fMakeLabel" htmlFor="fMake" className="font-label-md text-label-md">
             Make
           </label>
           <Select
             id="fMake"
+            labelId="fMakeLabel"
             searchable
             placeholder="Choose a make"
             options={options.makes}
@@ -151,11 +152,12 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fClass" className="font-label-md text-label-md">
+          <label id="fClassLabel" htmlFor="fClass" className="font-label-md text-label-md">
             Vehicle class
           </label>
           <Select
             id="fClass"
+            labelId="fClassLabel"
             searchable
             options={options.classes}
             invalid={!!fieldErrors.cls}
@@ -191,11 +193,12 @@ export function VehicleForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="fCyl" className="font-label-md text-label-md">
+            <label id="fCylLabel" htmlFor="fCyl" className="font-label-md text-label-md">
               Cylinders
             </label>
             <Select
               id="fCyl"
+              labelId="fCylLabel"
               className="font-code"
               options={options.cylinders.map((c) => ({ value: String(c), label: `${c} cylinders` }))}
               invalid={!!fieldErrors.cyl}
@@ -208,11 +211,12 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fTrans" className="font-label-md text-label-md">
+          <label id="fTransLabel" htmlFor="fTrans" className="font-label-md text-label-md">
             Transmission
           </label>
           <Select
             id="fTrans"
+            labelId="fTransLabel"
             searchable
             options={options.transmissions}
             invalid={!!fieldErrors.trans}
@@ -224,11 +228,12 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fFuel" className="font-label-md text-label-md">
+          <label id="fFuelLabel" htmlFor="fFuel" className="font-label-md text-label-md">
             Fuel type
           </label>
           <Select
             id="fFuel"
+            labelId="fFuelLabel"
             options={options.fuels}
             invalid={!!fieldErrors.fuel}
             describedBy={fieldErrors.fuel ? 'errFuel' : undefined}

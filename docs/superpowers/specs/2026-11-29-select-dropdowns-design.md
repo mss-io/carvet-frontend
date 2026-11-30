@@ -69,7 +69,7 @@ Open, with search (Make):
 
 - Make becomes a `Select` with search on, options from `options.makes`, and no empty default unless the current value is empty. Placeholder "Choose a make".
 - Remove the `<datalist>` and the free-entry path.
-- Incoming values from the `#make=` hash, the Compare link, the **Find a car** picker, or the Reset defaults: normalize to the matching list value, ignoring case and surrounding spaces. If there is still no match, set Make to empty and show a client-side field error "Choose a make from the list." Put the matching logic in a pure, tested helper (e.g. in `meta-options.ts` or `picker-state.ts`).
+- Incoming values from the `#make=` hash, the Compare link, the **Find a car** picker, or an API hint: use the matching list value, ignoring case and surrounding spaces (`preferListMake()`). If there is no match, keep the raw value (revised after code review): the control shows it as-is, and validation shows "Unknown make 'X'" with a "Use <hint>" button for close typos. This keeps the one-click typo fix and does not lose a make the live API knows but the fallback list lacks. An empty make shows "Choose a make from the list."
 - Keep the "Few training examples for this make." note.
 - Keep `FieldErrorBlock` for Make so API 422 errors still show. The "Use <hint>" button may still appear if the API sends a hint. Applying it goes through the same normalizer.
 - Update AGENTS.md's intentional-changes list: Make is no longer free entry, and all select boxes use the shared `Select`.

@@ -9,6 +9,7 @@ import {
   queryFromClosedInput,
   toggleOnInputClick,
   typeAheadIndex,
+  typeAheadStart,
   type SelectOption,
 } from './select-state'
 
@@ -33,6 +34,7 @@ export function Select({
   invalid,
   describedBy,
   ariaLabel,
+  labelId,
   className,
   disabled,
 }: {
@@ -45,6 +47,8 @@ export function Select({
   invalid?: boolean
   describedBy?: string
   ariaLabel?: string
+  /** Id of the visible label; names the listbox (the input is named by `<label htmlFor>`). */
+  labelId?: string
   className?: string
   disabled?: boolean
 }) {
@@ -61,6 +65,8 @@ export function Select({
 
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null
+  // An out-of-list value (e.g. a make the API returned) is shown as-is so an error naming it matches the field.
+  const shownText = selected ? selected.label : value
   const visible = searchable && open ? filterOptions(options, query) : options
 
   function openPanel() {
@@ -107,8 +113,7 @@ export function Select({
     const text = now - typeAhead.current.at < TYPE_AHEAD_MS ? typeAhead.current.text + key : key
     typeAhead.current = { text, at: now }
     const current = open ? active : selectedIndex
-    // A growing buffer keeps the current match if it still fits; a fresh letter moves on.
-    const index = typeAheadIndex(options, text, text.length > 1 ? current - 1 : current)
+    const index = typeAheadIndex(options, text, typeAheadStart(current, text.length))
     if (index < 0) return
     if (open) setActive(index)
     else if (options[index].value !== value) onChange(options[index].value)
@@ -116,7 +121,8 @@ export function Select({
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (disabled) return
-    const action = keyToAction(e.key, { open, searchable, altKey: e.altKey })
+    const typing = typeAhead.current.text !== '' && Date.now() - typeAhead.current.at < TYPE_AHEAD_MS
+    const action = keyToAction(e.key, { open, searchable, altKey: e.altKey, typing })
     const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
     if (action === 'none') {
       if (!printable) return
@@ -149,7 +155,7 @@ export function Select({
     if (!searchable) return
     let next = e.target.value
     if (!open) {
-      next = queryFromClosedInput(next, selected?.label ?? '')
+      next = queryFromClosedInput(next, shownText)
       openPanel()
     }
     setQuery(next)
@@ -168,7 +174,7 @@ export function Select({
         autoComplete="off"
         spellCheck={false}
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         aria-haspopup="listbox"
         aria-autocomplete={searchable ? 'list' : 'none'}
         aria-activedescendant={open && active >= 0 ? `${baseId}-opt-${active}` : undefined}
@@ -177,11 +183,11 @@ export function Select({
         aria-label={ariaLabel}
         readOnly={!searchable}
         disabled={disabled}
-        placeholder={editing ? (selected?.label ?? placeholder) : placeholder}
+        placeholder={editing ? shownText || placeholder : placeholder}
         className={`field pr-10 text-left ${disabled ? 'opacity-50 cursor-not-allowed' : editing ? 'cursor-text' : 'cursor-pointer'}${
           invalid ? ' border-error' : ''
         }${extra}`}
-        value={editing ? query : (selected?.label ?? '')}
+        value={editing ? query : shownText}
         onChange={onInputChange}
         onClick={() => {
           if (!toggleOnInputClick(open, searchable)) return
@@ -201,7 +207,8 @@ export function Select({
         <ul
           id={listId}
           role="listbox"
-          aria-label={ariaLabel}
+          aria-labelledby={labelId}
+          aria-label={labelId ? undefined : ariaLabel}
           style={{ maxHeight }}
           className={`absolute left-0 right-0 z-30 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 ${
             placement === 'above' ? 'bottom-full mb-1' : 'top-full mt-1'

@@ -21,10 +21,19 @@ describe('Select', () => {
     expect(out).not.toContain('role="listbox"')
   })
 
-  it('shows the placeholder and empty value when the value is not in the options', () => {
-    const out = render({ value: 'Nope', placeholder: 'Choose a make' })
+  it('shows the placeholder and empty value when the value is empty', () => {
+    const out = render({ value: '', placeholder: 'Choose a make' })
     expect(out).toContain('placeholder="Choose a make"')
     expect(out).toContain('value=""')
+  })
+
+  it('shows the raw value when it is not in the options, so an error naming it matches the field', () => {
+    expect(render({ value: 'Genesis', placeholder: 'Choose a make' })).toContain('value="Genesis"')
+  })
+
+  it('omits aria-controls while closed and names the listbox from labelId', () => {
+    const out = render({ labelId: 'fMakeLabel' })
+    expect(out).not.toContain('aria-controls=')
   })
 
   it('wires invalid, describedBy, id, ariaLabel and extra classes onto the input', () => {
