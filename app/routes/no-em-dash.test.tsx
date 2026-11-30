@@ -5,6 +5,7 @@ import { CompareResults } from '../components/compare/CompareResults'
 import { SiteFooter } from '../components/SiteFooter'
 import { SiteHeader } from '../components/SiteHeader'
 import { stats } from '../lib/data'
+import { defaultFuelPriceInputs } from '../lib/fuel-prices'
 import Compare, { meta as compareMeta } from './compare'
 import Explore, { meta as exploreMeta } from './explore'
 import Home, { meta as homeMeta } from './home'
@@ -79,7 +80,9 @@ describe('no em-dashes in UI prose', () => {
 
   it('renders Compare results without prose em-dashes when annual distance is missing', () => {
     const selected = stats.presets.predict.slice(0, 2).map(({ record }) => record)
-    const html = renderToString(<CompareResults selected={selected} km={null} price={1.65} />).replace(/<!-- -->/g, '')
+    const html = renderToString(
+      <CompareResults selected={selected} km={null} prices={defaultFuelPriceInputs()} />,
+    ).replace(/<!-- -->/g, '')
     expect(proseEmDashes(html)).toEqual([])
   })
 

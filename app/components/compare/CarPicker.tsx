@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
-import type { VehicleRecord } from '../../lib/types'
+import type { FuelPriceInputs } from '../../lib/fuel-prices'
+import type { FuelCode, VehicleRecord } from '../../lib/types'
 import { fuelLabel, transLabel } from '../../lib/vehicle-labels'
 import { Icon } from '../Icon'
 import { nextActiveIndex } from '../predict/picker-state'
@@ -17,7 +18,8 @@ export function CarPicker({
   addDisabled,
   addNote,
   km,
-  price,
+  grades,
+  prices,
   onSelectGroup,
   onSelectYear,
   onSelectVariant,
@@ -35,14 +37,15 @@ export function CarPicker({
   addDisabled: boolean
   addNote: string | null
   km: string
-  price: string
+  grades: FuelCode[]
+  prices: FuelPriceInputs
   onSelectGroup: (group: CompareModelGroup | null) => void
   onSelectYear: (year: string) => void
   onSelectVariant: (index: string) => void
   onClear: () => void
   onAdd: () => void
   onKm: (v: string) => void
-  onPrice: (v: string) => void
+  onPrice: (fuel: FuelCode, v: string) => void
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -307,18 +310,20 @@ export function CarPicker({
             onChange={(e) => onKm(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 font-label-md text-label-md">
-          Fuel price (CAD / litre)
-          <input
-            id="cmpPrice"
-            type="number"
-            min="0"
-            step="0.01"
-            className="field font-code"
-            value={price}
-            onChange={(e) => onPrice(e.target.value)}
-          />
-        </label>
+        {grades.map((g) => (
+          <label key={g} className="flex flex-col gap-1 font-label-md text-label-md">
+            {`${fuelLabel(g)} price (CAD / litre)`}
+            <input
+              id={`cmpPrice-${g}`}
+              type="number"
+              min="0"
+              step="0.01"
+              className="field font-code"
+              value={prices[g]}
+              onChange={(e) => onPrice(g, e.target.value)}
+            />
+          </label>
+        ))}
       </div>
     </section>
   )

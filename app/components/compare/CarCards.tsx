@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { annualCost, fmt, vehicleName } from '../../lib/carvet'
+import { priceForFuel, type FuelPriceInputs } from '../../lib/fuel-prices'
 import { GLOSSARY } from '../../lib/glossary'
 import type { VehicleRecord } from '../../lib/types'
 import { carImage, fuelLabel, transLabel } from '../../lib/vehicle-labels'
@@ -26,14 +27,14 @@ function predictHrefFor(r: VehicleRecord): string {
 export function CarCards({
   selected,
   km,
-  price,
+  prices,
   readyForQuickStart,
   onRemove,
   onQuickStart,
 }: {
   selected: CompareVehicle[]
   km: number | null
-  price: number | null
+  prices: FuelPriceInputs
   readyForQuickStart: boolean
   onRemove: (index: number) => void
   onQuickStart: () => void
@@ -56,7 +57,7 @@ export function CarCards({
   const minCo2 = Math.min(...selected.map((r) => r.co2))
   return selected.map((r, i) => {
     const win = selected.length >= 2 && r.co2 === minCo2
-    const cost = annualCost(r.comb, km, price)
+    const cost = annualCost(r.comb, km, priceForFuel(prices, r.fuel))
     return (
       <div key={i} className="card flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 min-h-7">
