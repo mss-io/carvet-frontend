@@ -29,5 +29,24 @@
     }
   ],
   // Required by `npx wrangler preview` (Cloudflare preview builds for non-main branches).
-  "previews": {}
+  // Previews do not inherit the settings above, so the Worker's vars and rate limiters are repeated
+  // here (separate counters: 2001/2002). Access secrets come from the Preview base config; see
+  // docs/cloudflare-deploy.md. Guarded by worker/wrangler-config.test.ts.
+  "previews": {
+    "vars": {
+      "API_ORIGIN": "https://carvet-api.mss.io"
+    },
+    "ratelimits": [
+      {
+        "name": "SEARCH_LIMITER",
+        "namespace_id": "2001",
+        "simple": { "limit": 60, "period": 60 }
+      },
+      {
+        "name": "PREDICT_LIMITER",
+        "namespace_id": "2002",
+        "simple": { "limit": 30, "period": 60 }
+      }
+    ]
+  }
 }

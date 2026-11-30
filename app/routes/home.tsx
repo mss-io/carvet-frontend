@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
 import { Co2BandChip } from '../components/Co2BandChip'
 import { Icon } from '../components/Icon'
+import { InfoTooltip } from '../components/InfoTooltip'
 import { annualCost, fmt, formatMoney, vehicleName } from '../lib/carvet'
 import { stats } from '../lib/data'
+import { GLOSSARY, VEHICLE_CLASS_LEGEND } from '../lib/glossary'
 import { pageMeta } from '../lib/seo'
+import { transmissionLegend } from '../lib/vehicle-labels'
 import type { Route } from './+types/home'
 
 export function meta(_args: Route.MetaArgs) {
@@ -69,11 +72,13 @@ function Feature({
   kind,
   title,
   value,
+  legend,
   wide = false,
 }: {
   kind: string
   title: string
   value: string
+  legend?: string
   wide?: boolean
 }) {
   return (
@@ -81,6 +86,7 @@ function Feature({
       <span className="eyebrow">{kind}</span>
       <h3 className="font-title text-title">{title}</h3>
       <p className={codeBox}>{value}</p>
+      {legend && <p className={codeBox}>{legend}</p>}
     </div>
   )
 }
@@ -141,7 +147,10 @@ export default function Home() {
           </div>
           <div className="flex items-end justify-between">
             <div>
-              <span className="eyebrow">CO₂</span>
+              <span className="eyebrow">
+                CO₂
+                <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+              </span>
               <p>
                 <span className="font-metric-stat text-metric-stat tabular-nums">{fmt(r.co2)}</span> g/km
               </p>
@@ -150,7 +159,10 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-surface-container-low p-3">
-              <span className="eyebrow">Combined fuel</span>
+              <span className="eyebrow">
+                Combined fuel
+                <InfoTooltip label={GLOSSARY.combined} name="What is Combined fuel?" />
+              </span>
               <p>
                 <span className="font-headline-sm text-headline-sm tabular-nums">{fmt(r.comb, 1)}</span> L/100 km
               </p>
@@ -218,14 +230,24 @@ export default function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
             <Feature kind="Numeric" title="Model year" value="1995–2026" />
             <Feature kind="Categorical" title="Make" value={`${stats.kpis.makes} makes`} />
-            <Feature kind="Categorical" title="Vehicle class" value={`${stats.kpis.classes} NRCan classes`} />
+            <Feature
+              kind="Categorical"
+              title="Vehicle class"
+              value={`${stats.kpis.classes} NRCan classes`}
+              legend={VEHICLE_CLASS_LEGEND}
+            />
             <Feature
               kind="Numeric"
               title="Engine size"
               value={`${stats.domains.engine.min.toFixed(1)}–${stats.domains.engine.max.toFixed(1)} L`}
             />
             <Feature kind="Numeric" title="Cylinders" value="2–16" />
-            <Feature kind="Categorical" title="Transmission" value={`${stats.kpis.transmissions} NRCan codes`} />
+            <Feature
+              kind="Categorical"
+              title="Transmission"
+              value={`${stats.kpis.transmissions} NRCan codes`}
+              legend={transmissionLegend()}
+            />
             <Feature
               kind="Categorical"
               title="Fuel type"

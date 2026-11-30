@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { GLOSSARY } from '../../lib/glossary'
 import type { Prediction } from '../../lib/types'
 import { IDLE_MESSAGE, ResultsPanel } from './ResultsPanel'
 
@@ -70,6 +71,21 @@ describe('ResultsPanel', () => {
     expect(topSection.indexOf('Combined fuel')).toBeGreaterThan(topSection.indexOf('CO₂ emissions'))
     expect(comparisonSection.indexOf('CO₂ emissions')).toBeGreaterThan(-1)
     expect(comparisonSection.indexOf('Combined fuel')).toBeGreaterThan(comparisonSection.indexOf('CO₂ emissions'))
+  })
+
+  it('adds Combined fuel and CO₂ help tooltips to the estimate and the official comparison', () => {
+    const out = renderPanel(
+      <ResultsPanel
+        state={{ kind: 'result', prediction: withOfficial }}
+        previous={null}
+        accuracySummary="Typical error 0.63 L/100 km."
+        typicalRmse={0.631}
+        compareHref="/compare#add=test"
+      />,
+    )
+    expect(out.match(/role="tooltip"/g)).toHaveLength(4)
+    expect(out.split(GLOSSARY.combined)).toHaveLength(3)
+    expect(out.split(GLOSSARY.co2)).toHaveLength(3)
   })
 
   it('shows the idle prompt when idle', () => {

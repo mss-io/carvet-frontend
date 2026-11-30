@@ -44,6 +44,7 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
   - `/health` status page (`app/routes/health.tsx`, `app/components/health/`): polls `/api/health` every 30 s after mount (service checks, uptime, response-time history) and fetches `/api/meta` once (model version, training date, accuracy, accepted inputs, low-data values). Linked from the footer. `/api/health` and `/api/meta` stay plain JSON.
   - Site-wide UX polish: consistent right-aligned header across all pages, unified H1/pill styling, H1 + accuracy stat on Home, improved Explore filters/KPIs/charts, search-and-pill picker + cross-page Predict↔Compare links on Compare.
   - Social link previews (`app/lib/seo.ts`): every prerendered route's `meta` (Home, Explore, Predict, Compare, Health) uses `pageMeta()` for title, description, Open Graph and Twitter card tags with absolute `https://carvet.mss.io` URLs. The share image `public/og-image.png` (1200x630) is generated from `scripts/og-image.svg` with `node scripts/og-image.mjs`; do not hand-edit the PNG.
+  - Jargon help (`app/components/InfoTooltip.tsx`, `app/lib/glossary.ts`): a "?" tooltip next to Combined fuel and CO₂ labels on Home, Predict, Compare and Explore, with all help text in `glossary.ts`. Home feature cards show a Transmission code legend (from `transmissionLegend()` in `app/lib/vehicle-labels.ts`) and Vehicle class examples.
 
 ### Tests
 

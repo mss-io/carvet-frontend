@@ -1,8 +1,10 @@
 import { annualCost, fmt, vehicleName } from '../../lib/carvet'
 import { fuelLabel, transLabel } from '../../lib/vehicle-labels'
+import { GLOSSARY } from '../../lib/glossary'
 import type { VehicleRecord } from '../../lib/types'
 import { HBarChart } from '../HBarChart'
 import { Icon } from '../Icon'
+import { InfoTooltip } from '../InfoTooltip'
 
 const GREEN = '#2e7d32'
 const GREY = '#64748b'
@@ -106,7 +108,10 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
       </section>
 
       <section id="chartSection" className="card">
-        <span className="eyebrow">CO₂ emissions (lower is better)</span>
+        <span className="eyebrow">
+          CO₂ emissions (lower is better)
+          <InfoTooltip label={GLOSSARY.co2} name="What is CO₂?" />
+        </span>
         <h2 className="font-title text-title mb-3 flex items-center gap-2">
           <Icon name="leaf" className="text-primary text-xl" /> Carbon emissions by car
         </h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carImage, fuelLabel, transLabel } from "./vehicle-labels";
+import { carImage, fuelLabel, transLabel, transmissionLegend } from "./vehicle-labels";
 
 describe("vehicle labels", () => {
   it("labels transmissions", () => {
@@ -7,6 +7,9 @@ describe("vehicle labels", () => {
     expect(transLabel("AV")).toBe("CVT");
     expect(transLabel("M6")).toBe("Manual 6-spd");
     expect(transLabel("A10")).toBe("Automatic 10-spd");
+  });
+  it("builds a transmission legend from the code map", () => {
+    expect(transmissionLegend()).toBe("A Automatic · AM Automated manual · AS Auto (select shift) · AV CVT · M Manual · # = gears");
   });
   it("labels fuels", () => {
     expect(fuelLabel("Z")).toBe("Premium gasoline");

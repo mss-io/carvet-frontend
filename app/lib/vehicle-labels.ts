@@ -28,6 +28,12 @@ export function transLabel(t: string): string {
   return gears ? `${base} ${gears}-spd` : base;
 }
 
+/** Code legend for NRCan transmission codes, e.g. "A Automatic · ... · # = gears". */
+export function transmissionLegend(): string {
+  const codes = Object.entries(TRANS_BASE).map(([code, label]) => `${code} ${label}`);
+  return [...codes, "# = gears"].join(" · ");
+}
+
 export function carImage(cls: string): string {
   const c = String(cls).toLowerCase();
   if (c.includes("pickup")) return "/img/car-pickup.png";
