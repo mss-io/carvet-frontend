@@ -5,6 +5,7 @@ import { createLatestGuard } from '../../lib/latest-guard'
 import type { SearchMatch, VehicleVariant } from '../../lib/types'
 import { Icon } from '../Icon'
 import { formatVariantLabel } from './meta-options'
+import { NO_MATCH_ANNOUNCEMENT, NoMatchHint } from './NoMatchHint'
 import { nextActiveIndex, sortYearsDescending } from './picker-state'
 
 export interface CarSearchPickerProps {
@@ -12,11 +13,11 @@ export interface CarSearchPickerProps {
   picked: VehicleVariant | null
   onPickVariant: (variant: VehicleVariant) => void
   onClear: () => void
+  /** Scrolls to the manual form and focuses its first field (no-match hint button). */
+  onFillForm: () => void
 }
 
-const EMPTY_SEARCH_MESSAGE = 'No car found. Try another spelling or fill in the form below.'
-
-export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: CarSearchPickerProps) {
+export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear, onFillForm }: CarSearchPickerProps) {
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<SearchMatch[]>([])
   const [open, setOpen] = useState(false)
@@ -196,7 +197,7 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
     : searchError
       ? searchError
       : hasSearched && matches.length === 0
-        ? EMPTY_SEARCH_MESSAGE
+        ? NO_MATCH_ANNOUNCEMENT
         : open && matches.length > 0
           ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} found. Use arrow keys to choose.`
           : ''
@@ -298,7 +299,7 @@ export function CarSearchPicker({ fuelLabels, picked, onPickVariant, onClear }: 
         )}
 
         {!searching && !searchError && hasSearched && matches.length === 0 && (
-          <p className="font-body-sm text-body-sm text-on-surface-variant">{EMPTY_SEARCH_MESSAGE}</p>
+          <NoMatchHint onFillForm={onFillForm} />
         )}
       </div>
 

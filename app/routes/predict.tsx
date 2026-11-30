@@ -182,6 +182,11 @@ export default function Predict() {
     void runPrediction(nextValues, variant, false)
   }
 
+  function fillForm() {
+    document.getElementById('formTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('fYear')?.focus({ preventScroll: true })
+  }
+
   function handleClearPicked() {
     guard.next()
     setPicked(null)
@@ -231,6 +236,7 @@ export default function Predict() {
             key={pickerResetKey}
             fuelLabels={formOptions.fuelLabels}
             picked={picked}
+            onFillForm={fillForm}
             onPickVariant={handlePickVariant}
             onClear={handleClearPicked}
           />
