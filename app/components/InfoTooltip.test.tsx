@@ -23,4 +23,13 @@ describe('InfoTooltip', () => {
     expect(out).toMatch(/fixed[^"]*inset-x-4[^"]*bottom-4/)
     expect(out).not.toMatch(/slate-800|text-white/)
   })
+
+  it('does not announce a collapsed/expanded state on the trigger', () => {
+    expect(out).not.toContain('aria-expanded')
+  })
+
+  it('bridges the hover gap with padding so moving onto the bubble keeps it open', () => {
+    expect(out).toContain('sm:pb-2')
+    expect(out).not.toContain('sm:mb-2')
+  })
 })
