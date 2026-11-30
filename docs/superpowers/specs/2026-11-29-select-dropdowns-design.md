@@ -1,6 +1,6 @@
-# Select dropdowns redesign (issue #18), design
+# Select dropdowns redesign and search no-match hint (issues #18, #19), design
 
-Release: patch 2.0.7.
+Release: patch 2.0.7. Covers two issues: #18 (select boxes) and #19 (no-match hint on Find a car), described in the last section.
 
 ## Intent
 
@@ -18,7 +18,7 @@ Issue #18: the select boxes on Predict "look weird", and Make in particular is w
 ## Non-goals
 
 - No multi-select or tags, no remote or async options, no option groups.
-- No change to the **Find a car** search picker (`CarSearchPicker`) or the year range slider.
+- No change to how the **Find a car** search picker (`CarSearchPicker`) searches or picks, beyond the #19 no-match hint below, and no change to the year range slider.
 - No new dependencies (no tom-select, Downshift, Headless UI).
 
 ## Anti-goals
@@ -80,6 +80,29 @@ Open, with search (Make):
 - Tests use `renderToString` in a node environment, so interaction logic must live in pure helpers: filtering, active-index movement, type-ahead, and the value normalizer. Add a render test that the closed control shows the selected label, the ARIA attributes, and the error wiring.
 - Full verification: `npm run lint && npm run typecheck && npm test && npm run build && npm run check:build`.
 - Bump the version to 2.0.7 in `package.json` and `package-lock.json`, as in earlier patch releases.
+
+## Issue #19: no-match hint on Find a car
+
+Problem: **Find a car** only searches cars in the NRCan dataset. When nothing matches, `CarSearchPicker` shows one small grey line ("No car found. Try another spelling or fill in the form below."). A non-technical user may think the tool is broken, when the manual form is the main way to predict untested cars.
+
+Change, in `CarSearchPicker` only (the Compare `CarPicker` keeps its message, since Compare needs a car from the data):
+
+```
+┌ ⓘ ─────────────────────────────────────────────┐
+│ No match in our data.                            │
+│ That's fine. Fill in the specs in Your vehicle   │
+│ and click Predict for an estimate, even for      │
+│ cars that were never tested.                     │
+│ [ Fill in Your vehicle ]                         │
+└──────────────────────────────────────────────────┘
+```
+
+- Show it in the same case as today: not searching, no search error, a search has run, and zero matches.
+- Styled as a soft info box (info icon, `bg-surface-container-low` or a similar token, rounded, body-sm), with the first line bold.
+- Copy: "**No match in our data.** That's fine. Fill in the specs in **Your vehicle** and click **Predict** for an estimate, even for cars that were never tested." The repo test forbids em-dashes in UI prose, so the issue's suggested em-dash becomes a full stop.
+- A small secondary button, "Fill in Your vehicle", scrolls the form into view and focuses the first field (Model year). This is my call: it turns the hint into a direct path. It runs only in the click handler, so it is render-safe.
+- The screen-reader status line announces the same hint as plain text (one constant, so the visible and announced text cannot drift).
+- Test: a render test (or pure view helper) shows the hint for an empty result and not otherwise, and the copy contains no em-dash.
 
 ## Left to the builder
 
