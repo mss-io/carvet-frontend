@@ -39,9 +39,8 @@ describe('Explore', () => {
 
   it('renders the static filters and data dictionary', () => {
     for (const text of [
-      'X - Regular Gasoline',
-      'E - Ethanol (E85)',
-      'All classes',
+      'value="All fuel types"',
+      'value="All classes"',
       'Reset filters',
       'Data dictionary &amp; feature rationale',
       '4,504 distinct values.',
