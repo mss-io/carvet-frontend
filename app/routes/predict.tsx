@@ -3,6 +3,7 @@ import { CarSearchPicker } from '../components/predict/CarSearchPicker'
 import { buildFormOptions } from '../components/predict/meta-options'
 import {
   buildCompareHref,
+  canonicalMake,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
   specToFormValues,
@@ -54,6 +55,7 @@ export default function Predict() {
   const [guard] = useState(createLatestGuard)
 
   const formOptions = buildFormOptions(apiMeta, stats)
+  const makeValues = formOptions.makes.map((m) => m.value)
 
   async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null, shouldScroll: boolean) {
     const { spec, errors: localErrors } = validateVehicleForm(formValues, formOptions)
@@ -115,6 +117,8 @@ export default function Predict() {
     if (kmHash !== null) setKm(kmHash)
     if (priceHash !== null) setPrice(priceHash)
 
+    // Make is list-only: match a hash make ignoring case; an unknown one becomes '' and fails validation.
+    if (specPatch.make !== undefined) specPatch.make = canonicalMake(specPatch.make, makeValues)
     const initialValues: FormValues = { ...DEFAULT_FORM_VALUES, ...specPatch }
     if (Object.keys(specPatch).length > 0) setValues(initialValues)
 
@@ -158,12 +162,19 @@ export default function Predict() {
   }
 
   function applyHint(field: keyof VehicleSpec, hint: string) {
-    const patch: Partial<FormValues> = field === 'cyl' ? { cyl: Number(hint) } : { [field]: hint }
+    const patch: Partial<FormValues> =
+      field === 'cyl'
+        ? { cyl: Number(hint) }
+        : field === 'make'
+          ? { make: canonicalMake(hint, makeValues) }
+          : { [field]: hint }
     edit(patch)
   }
 
   function handlePickVariant(variant: VehicleVariant) {
-    const nextValues = variantToFormValues(variant)
+    const picked = variantToFormValues(variant)
+    // Keep the API's make when it is not in the list; validation then flags it.
+    const nextValues = { ...picked, make: canonicalMake(picked.make, makeValues) || picked.make }
     setPicked(variant)
     setValues(nextValues)
     setFieldErrors({})

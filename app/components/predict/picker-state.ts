@@ -86,6 +86,13 @@ function levenshtein(a: string, b: string): number {
   return prev[n]
 }
 
+/** The list value matching `input` (trimmed, case-insensitive), or '' when the make is not in the list. */
+export function canonicalMake(input: string, makes: readonly string[]): string {
+  const needle = input.trim().toLowerCase()
+  if (!needle) return ''
+  return makes.find((m) => m.toLowerCase() === needle) ?? ''
+}
+
 export function findClosestMake(input: string, makes: readonly string[]): string | undefined {
   const needle = input.trim().toLowerCase()
   if (needle.length < 2) return undefined
@@ -147,13 +154,13 @@ export function validateVehicleForm(
 
   const makeTrimmed = values.make.trim()
   const makeValues = options.makes.map((m) => m.value)
-  let canonicalMake = makeTrimmed
+  let resolvedMake = makeTrimmed
   if (!makeTrimmed) {
-    errors.make = { field: 'make', message: 'Enter a vehicle make (for example, Toyota).', type: 'value_error' }
+    errors.make = { field: 'make', message: 'Choose a make from the list.', type: 'value_error' }
   } else {
-    const exact = makeValues.find((m) => m.toLowerCase() === makeTrimmed.toLowerCase())
+    const exact = canonicalMake(makeTrimmed, makeValues)
     if (exact) {
-      canonicalMake = exact
+      resolvedMake = exact
     } else {
       const hint = findClosestMake(makeTrimmed, makeValues)
       errors.make = {
@@ -172,7 +179,7 @@ export function validateVehicleForm(
   return {
     spec: {
       year,
-      make: canonicalMake,
+      make: resolvedMake,
       cls: values.cls,
       engine,
       cyl: values.cyl,

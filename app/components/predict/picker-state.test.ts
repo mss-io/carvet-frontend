@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createLatestGuard } from '../../lib/latest-guard'
 import type { VehicleVariant } from '../../lib/types'
 import {
+  canonicalMake,
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   findClosestMake,
@@ -116,6 +117,7 @@ describe('validateVehicleForm', () => {
     expect(empty.spec).toBeNull()
     expect(empty.errors.make?.field).toBe('make')
     expect(empty.errors.make?.hint).toBeUndefined()
+    expect(empty.errors.make?.message).toBe('Choose a make from the list.')
 
     const typo = validateVehicleForm({ ...DEFAULT_FORM_VALUES, make: 'Toyta' }, opts)
     expect(typo.spec).toBeNull()
@@ -211,5 +213,14 @@ describe('shouldAcceptYearEdit', () => {
     expect(shouldAcceptYearEdit('2026', '2026.5', true)).toBe(true)
     expect(shouldAcceptYearEdit('20260', '2026', false)).toBe(true)
     expect(shouldAcceptYearEdit('', 'abc', false)).toBe(true)
+  })
+})
+
+describe('canonicalMake', () => {
+  it('returns the list value for a case- and space-insensitive match, else empty', () => {
+    expect(canonicalMake('toyota', ['Toyota'])).toBe('Toyota')
+    expect(canonicalMake('  BMW ', ['BMW'])).toBe('BMW')
+    expect(canonicalMake('Toyta', ['Toyota'])).toBe('')
+    expect(canonicalMake('', ['Toyota'])).toBe('')
   })
 })

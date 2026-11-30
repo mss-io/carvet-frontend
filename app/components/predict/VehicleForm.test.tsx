@@ -49,4 +49,19 @@ describe('VehicleForm', () => {
     expect(out).toContain('Use Toyota')
     expect(out).toContain('aria-invalid="true"')
   })
+
+  it('renders every select field as a shared combobox and no datalist', () => {
+    const out = render()
+    expect(out.match(/role="combobox"/g)?.length).toBe(5)
+    for (const id of ['fMake', 'fClass', 'fCyl', 'fTrans', 'fFuel']) {
+      expect(out).toMatch(new RegExp(`<input[^>]*id="${id}"[^>]*role="combobox"`))
+    }
+    expect(out).not.toContain('<datalist')
+    expect(out).not.toContain('<select')
+    expect(out).toContain('value="Toyota"')
+    expect(out).toContain('value="4 cylinders"')
+    expect(out).toContain('placeholder="Choose a make"')
+    expect(out).not.toMatch(/<input[^>]*id="fMake"[^>]*readOnly=""/)
+    expect(out).toMatch(/<input[^>]*id="fCyl"[^>]*readOnly=""/)
+  })
 })
