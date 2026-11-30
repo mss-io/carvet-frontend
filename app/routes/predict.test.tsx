@@ -11,14 +11,14 @@ const out = renderToString(
 ).replace(/<!-- -->/g, '')
 
 describe('Predict', () => {
-  it('prerenders the car search picker, free-entry year/make form, and idle Estimate prompt', () => {
+  it('prerenders the car search picker, free-entry year and list-only make form, and idle Estimate prompt', () => {
     for (const text of [
       'Predict CO₂ and fuel use.',
       'Find a car',
       'role="combobox"',
       'id="fYear"',
       'inputMode="numeric"',
-      'list="fMakeList"',
+      'placeholder="Choose a make"',
       'id="fCyl"',
       'Reset',
       'Estimate, not an official NRCan rating.',
@@ -26,6 +26,7 @@ describe('Predict', () => {
       expect(out).toContain(text)
     }
     expect(out).not.toContain('Try an example')
+    expect(out).not.toContain('<datalist')
     expect(out).not.toContain('aria-pressed="true"')
     expect(out).not.toContain('outCity')
     expect(out).not.toContain('outHwy')

@@ -39,17 +39,18 @@ CarVet is a React Router 8 app (`ssr: false`) prerendered to static files and se
 
 - Original reference: https://github.com/mssio/carvet-mockup at commit `2d4e53efb27c09553a4ad3f91d1107a08c5f81bf`.
 - Intentional changes beyond the mockup:
-  - Predict connects to the live CarVet API (`/api/meta`, `/api/predict`, `/api/search`, `/api/vehicles`): removes City/Highway boxes and static example presets, adds the **Find a car** search picker, shows **Official rating vs predicted**, model warnings, accuracy summary, and free-entry Year/Make inputs with inline 422 errors and `"Use <hint>"` buttons.
+  - Predict connects to the live CarVet API (`/api/meta`, `/api/predict`, `/api/search`, `/api/vehicles`): removes City/Highway boxes and static example presets, adds the **Find a car** search picker, shows **Official rating vs predicted**, model warnings, accuracy summary, a free-entry Year input and a list-only Make picker, with inline 422 errors and `"Use <hint>"` buttons.
   - Phase 2 model alignment (`app/lib/model-facts.ts`, `app/routes/no-em-dash.test.tsx`): deduplicated dataset counts, no em-dashes in UI prose, and `"previews": {}` in `wrangler.jsonc`.
   - `/health` status page (`app/routes/health.tsx`, `app/components/health/`): polls `/api/health` every 30 s after mount (service checks, uptime, response-time history) and fetches `/api/meta` once (model version, training date, accuracy, accepted inputs, low-data values). Linked from the footer. `/api/health` and `/api/meta` stay plain JSON.
   - Site-wide UX polish: consistent right-aligned header across all pages, unified H1/pill styling, H1 + accuracy stat on Home, improved Explore filters/KPIs/charts, search-and-pill picker + cross-page Predict↔Compare links on Compare.
   - Social link previews (`app/lib/seo.ts`): every prerendered route's `meta` (Home, Explore, Predict, Compare, Health) uses `pageMeta()` for title, description, Open Graph and Twitter card tags with absolute `https://carvet.mss.io` URLs. The share image `public/og-image.png` (1200x630) is generated from `scripts/og-image.svg` with `node scripts/og-image.mjs`; do not hand-edit the PNG.
   - Jargon help (`app/components/InfoTooltip.tsx`, `app/lib/glossary.ts`): a "?" tooltip next to Combined fuel and CO₂ labels on Home, Predict, Compare and Explore, with all help text in `glossary.ts`. Home feature cards show a Transmission code legend (from `transmissionLegend()` in `app/lib/vehicle-labels.ts`) and Vehicle class examples.
+  - Shared Select (`app/components/Select.tsx`, `app/components/select-state.ts`): every select box (Predict vehicle fields, Explore filters) is a tom-select style combobox with type-to-filter on long lists; no native `<select>` or `<datalist>`. Make is picked from the list; incoming makes (hash, API hint, Find a car) go through `preferListMake()` in `picker-state.ts`, which uses the list spelling ignoring case and otherwise keeps the raw value so validation can show it with a "Did you mean" hint. Find a car shows a no-match hint (`app/components/predict/NoMatchHint.tsx`) pointing to the manual form.
 
 ### Tests
 
 - Vitest, node environment. Component tests use `renderToString` and strip `<!-- -->` before asserting text.
-- Keep logic pure and unit-tested: in `worker/proxy.ts`, `app/lib/*`, and `app/components/**/*-{view,state,options,search,hash}.ts`.
+- Keep logic pure and unit-tested: in `worker/proxy.ts`, `app/lib/*`, `app/components/select-state.ts`, and `app/components/**/*-{view,state,options,search,hash}.ts`.
 
 ## Verification before claiming done
 

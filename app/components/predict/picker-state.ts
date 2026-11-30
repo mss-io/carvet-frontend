@@ -56,7 +56,7 @@ export function formMatchesVariant(values: FormValues, variant: VehicleVariant |
   if (!Number.isInteger(year) || !Number.isFinite(engine)) return false
   return (
     year === variant.year &&
-    values.make === variant.make &&
+    values.make.toLowerCase() === variant.make.toLowerCase() &&
     values.cls === variant.cls &&
     Math.round(engine * 10) === Math.round(variant.engine * 10) &&
     values.cyl === variant.cyl &&
@@ -84,6 +84,21 @@ function levenshtein(a: string, b: string): number {
     curr = tmp
   }
   return prev[n]
+}
+
+/** The list value matching `input` (trimmed, case-insensitive), or '' when the make is not in the list. */
+export function canonicalMake(input: string, makes: readonly string[]): string {
+  const needle = input.trim().toLowerCase()
+  if (!needle) return ''
+  return makes.find((m) => m.toLowerCase() === needle) ?? ''
+}
+
+/**
+ * The list spelling when one matches; otherwise the input unchanged, so validation can still offer
+ * a "Did you mean" hint and a make the live API knows survives the fallback list.
+ */
+export function preferListMake(input: string, makes: readonly string[]): string {
+  return canonicalMake(input, makes) || input
 }
 
 export function findClosestMake(input: string, makes: readonly string[]): string | undefined {
@@ -147,13 +162,13 @@ export function validateVehicleForm(
 
   const makeTrimmed = values.make.trim()
   const makeValues = options.makes.map((m) => m.value)
-  let canonicalMake = makeTrimmed
+  let resolvedMake = makeTrimmed
   if (!makeTrimmed) {
-    errors.make = { field: 'make', message: 'Enter a vehicle make (for example, Toyota).', type: 'value_error' }
+    errors.make = { field: 'make', message: 'Choose a make from the list.', type: 'value_error' }
   } else {
-    const exact = makeValues.find((m) => m.toLowerCase() === makeTrimmed.toLowerCase())
+    const exact = canonicalMake(makeTrimmed, makeValues)
     if (exact) {
-      canonicalMake = exact
+      resolvedMake = exact
     } else {
       const hint = findClosestMake(makeTrimmed, makeValues)
       errors.make = {
@@ -172,7 +187,7 @@ export function validateVehicleForm(
   return {
     spec: {
       year,
-      make: canonicalMake,
+      make: resolvedMake,
       cls: values.cls,
       engine,
       cyl: values.cyl,

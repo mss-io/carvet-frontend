@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import type { FieldError, VehicleSpec } from '../../lib/types'
 import { Icon } from '../Icon'
+import { Select } from '../Select'
 import type { FormOptions } from './meta-options'
 import { shouldAcceptYearEdit, type FormValues } from './picker-state'
 
@@ -130,27 +131,20 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fMake" className="font-label-md text-label-md">
+          <label id="fMakeLabel" htmlFor="fMake" className="font-label-md text-label-md">
             Make
           </label>
-          <input
+          <Select
             id="fMake"
-            type="text"
-            list="fMakeList"
-            placeholder="e.g. Toyota"
-            className={`field ${fieldErrors.make ? 'border-error' : ''}`}
-            aria-invalid={fieldErrors.make ? true : undefined}
-            aria-describedby={fieldErrors.make ? 'errMake' : undefined}
+            labelId="fMakeLabel"
+            searchable
+            placeholder="Choose a make"
+            options={options.makes}
+            invalid={!!fieldErrors.make}
+            describedBy={fieldErrors.make ? 'errMake' : undefined}
             value={values.make}
-            onChange={(e) => onChange({ make: e.target.value })}
+            onChange={(make) => onChange({ make })}
           />
-          <datalist id="fMakeList">
-            {options.makes.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.lowData ? m.label : undefined}
-              </option>
-            ))}
-          </datalist>
           {isLowDataMake && !fieldErrors.make && (
             <p className="font-label-sm text-label-sm text-tertiary">Few training examples for this make.</p>
           )}
@@ -158,23 +152,19 @@ export function VehicleForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fClass" className="font-label-md text-label-md">
+          <label id="fClassLabel" htmlFor="fClass" className="font-label-md text-label-md">
             Vehicle class
           </label>
-          <select
+          <Select
             id="fClass"
-            className={`field ${fieldErrors.cls ? 'border-error' : ''}`}
-            aria-invalid={fieldErrors.cls ? true : undefined}
-            aria-describedby={fieldErrors.cls ? 'errClass' : undefined}
+            labelId="fClassLabel"
+            searchable
+            options={options.classes}
+            invalid={!!fieldErrors.cls}
+            describedBy={fieldErrors.cls ? 'errClass' : undefined}
             value={values.cls}
-            onChange={(e) => onChange({ cls: e.target.value })}
-          >
-            {options.classes.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+            onChange={(cls) => onChange({ cls })}
+          />
           <FieldErrorBlock id="errClass" field="cls" error={fieldErrors.cls} onApplyHint={onApplyHint} />
         </div>
 
@@ -203,66 +193,53 @@ export function VehicleForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="fCyl" className="font-label-md text-label-md">
+            <label id="fCylLabel" htmlFor="fCyl" className="font-label-md text-label-md">
               Cylinders
             </label>
-            <select
+            <Select
               id="fCyl"
-              className={`field font-code ${fieldErrors.cyl ? 'border-error' : ''}`}
-              aria-invalid={fieldErrors.cyl ? true : undefined}
-              aria-describedby={fieldErrors.cyl ? 'errCyl' : undefined}
-              value={values.cyl}
-              onChange={(e) => onChange({ cyl: Number(e.target.value) })}
-            >
-              {options.cylinders.map((c) => (
-                <option key={c} value={c}>
-                  {`${c} cylinders`}
-                </option>
-              ))}
-            </select>
+              labelId="fCylLabel"
+              className="font-code"
+              options={options.cylinders.map((c) => ({ value: String(c), label: `${c} cylinders` }))}
+              invalid={!!fieldErrors.cyl}
+              describedBy={fieldErrors.cyl ? 'errCyl' : undefined}
+              value={String(values.cyl)}
+              onChange={(cyl) => onChange({ cyl: Number(cyl) })}
+            />
             <FieldErrorBlock id="errCyl" field="cyl" error={fieldErrors.cyl} onApplyHint={onApplyHint} />
           </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fTrans" className="font-label-md text-label-md">
+          <label id="fTransLabel" htmlFor="fTrans" className="font-label-md text-label-md">
             Transmission
           </label>
-          <select
+          <Select
             id="fTrans"
-            className={`field ${fieldErrors.trans ? 'border-error' : ''}`}
-            aria-invalid={fieldErrors.trans ? true : undefined}
-            aria-describedby={fieldErrors.trans ? 'errTrans' : undefined}
+            labelId="fTransLabel"
+            searchable
+            options={options.transmissions}
+            invalid={!!fieldErrors.trans}
+            describedBy={fieldErrors.trans ? 'errTrans' : undefined}
             value={values.trans}
-            onChange={(e) => onChange({ trans: e.target.value })}
-          >
-            {options.transmissions.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+            onChange={(trans) => onChange({ trans })}
+          />
           <FieldErrorBlock id="errTrans" field="trans" error={fieldErrors.trans} onApplyHint={onApplyHint} />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="fFuel" className="font-label-md text-label-md">
+          <label id="fFuelLabel" htmlFor="fFuel" className="font-label-md text-label-md">
             Fuel type
           </label>
-          <select
+          <Select
             id="fFuel"
-            className={`field ${fieldErrors.fuel ? 'border-error' : ''}`}
-            aria-invalid={fieldErrors.fuel ? true : undefined}
-            aria-describedby={fieldErrors.fuel ? 'errFuel' : undefined}
+            labelId="fFuelLabel"
+            options={options.fuels}
+            invalid={!!fieldErrors.fuel}
+            describedBy={fieldErrors.fuel ? 'errFuel' : undefined}
             value={values.fuel}
-            onChange={(e) => onChange({ fuel: e.target.value })}
-          >
-            {options.fuels.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
+            onChange={(fuel) => onChange({ fuel })}
+          />
           <FieldErrorBlock id="errFuel" field="fuel" error={fieldErrors.fuel} onApplyHint={onApplyHint} />
         </div>
 

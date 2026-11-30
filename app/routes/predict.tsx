@@ -5,6 +5,7 @@ import {
   buildCompareHref,
   DEFAULT_FORM_VALUES,
   formMatchesVariant,
+  preferListMake,
   specToFormValues,
   validateVehicleForm,
   variantToFormValues,
@@ -54,6 +55,7 @@ export default function Predict() {
   const [guard] = useState(createLatestGuard)
 
   const formOptions = buildFormOptions(apiMeta, stats)
+  const makeValues = formOptions.makes.map((m) => m.value)
 
   async function runPrediction(formValues: FormValues, pickedVariant: VehicleVariant | null, shouldScroll: boolean) {
     const { spec, errors: localErrors } = validateVehicleForm(formValues, formOptions)
@@ -115,6 +117,8 @@ export default function Predict() {
     if (kmHash !== null) setKm(kmHash)
     if (priceHash !== null) setPrice(priceHash)
 
+    // Use the list spelling for a hash make; keep an unknown one so validation can offer a hint.
+    if (specPatch.make !== undefined) specPatch.make = preferListMake(specPatch.make, makeValues)
     const initialValues: FormValues = { ...DEFAULT_FORM_VALUES, ...specPatch }
     if (Object.keys(specPatch).length > 0) setValues(initialValues)
 
@@ -158,17 +162,29 @@ export default function Predict() {
   }
 
   function applyHint(field: keyof VehicleSpec, hint: string) {
-    const patch: Partial<FormValues> = field === 'cyl' ? { cyl: Number(hint) } : { [field]: hint }
+    const patch: Partial<FormValues> =
+      field === 'cyl'
+        ? { cyl: Number(hint) }
+        : field === 'make'
+          ? { make: preferListMake(hint, makeValues) }
+          : { [field]: hint }
     edit(patch)
   }
 
   function handlePickVariant(variant: VehicleVariant) {
-    const nextValues = variantToFormValues(variant)
+    const picked = variantToFormValues(variant)
+    // Keep the API's make when it is not in the list; validation then flags it.
+    const nextValues = { ...picked, make: preferListMake(picked.make, makeValues) }
     setPicked(variant)
     setValues(nextValues)
     setFieldErrors({})
     setFormError(null)
     void runPrediction(nextValues, variant, false)
+  }
+
+  function fillForm() {
+    document.getElementById('formTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('fYear')?.focus({ preventScroll: true })
   }
 
   function handleClearPicked() {
@@ -220,6 +236,7 @@ export default function Predict() {
             key={pickerResetKey}
             fuelLabels={formOptions.fuelLabels}
             picked={picked}
+            onFillForm={fillForm}
             onPickVariant={handlePickVariant}
             onClear={handleClearPicked}
           />
