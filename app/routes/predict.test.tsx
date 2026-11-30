@@ -33,6 +33,10 @@ describe('Predict', () => {
     expect(out).not.toContain('NaN')
   })
 
+  it('prerenders the Regular fuel price for the default form fuel', () => {
+    expect(out).toMatch(/id="calcPrice"[^>]*value="1\.65"/)
+  })
+
   it('has the page title and description', () => {
     const m = meta({} as never)
     expect(m[0]).toEqual({ title: 'CarVet · Predict' })

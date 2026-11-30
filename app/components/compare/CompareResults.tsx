@@ -1,4 +1,5 @@
 import { annualCost, fmt, vehicleName } from '../../lib/carvet'
+import { priceForFuel, type FuelPriceInputs } from '../../lib/fuel-prices'
 import { fuelLabel, transLabel } from '../../lib/vehicle-labels'
 import { GLOSSARY } from '../../lib/glossary'
 import type { VehicleRecord } from '../../lib/types'
@@ -9,7 +10,7 @@ import { InfoTooltip } from '../InfoTooltip'
 const GREEN = '#2e7d32'
 const GREY = '#64748b'
 
-function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: number | null; price: number | null }) {
+function Verdict({ selected, km, prices }: { selected: VehicleRecord[]; km: number | null; prices: FuelPriceInputs }) {
   if (selected.length < 2) {
     return (
       <p id="verdict" className="font-headline-md text-headline-md text-white">
@@ -20,10 +21,12 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
   const greenest = selected.reduce((a, b) => (b.co2 < a.co2 ? b : a))
   const worst = selected.reduce((a, b) => (b.co2 > a.co2 ? b : a))
   const withCost = selected
-    .map((r) => ({ r, c: annualCost(r.comb, km, price) }))
+    .map((r) => ({ r, c: annualCost(r.comb, km, priceForFuel(prices, r.fuel)) }))
     .filter((x): x is { r: VehicleRecord; c: number } => x.c != null)
-  const cheapest = withCost.length ? withCost.reduce((a, b) => (b.c < a.c ? b : a)) : null
-  const costliest = withCost.length ? withCost.reduce((a, b) => (b.c > a.c ? b : a)) : null
+  // Rank by cost only when every car has one; a blank grade price would otherwise skew the claim.
+  const allCosted = withCost.length > 0 && withCost.length === selected.length
+  const cheapest = allCosted ? withCost.reduce((a, b) => (b.c < a.c ? b : a)) : null
+  const costliest = allCosted ? withCost.reduce((a, b) => (b.c > a.c ? b : a)) : null
 
   const co2Drop = worst.co2 > 0 ? Math.round(((worst.co2 - greenest.co2) / worst.co2) * 100) : 0
   const saveYr = cheapest && costliest ? costliest.c - cheapest.c : 0
@@ -65,7 +68,7 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
             </span>
           )}
           {saveYr > 0 && (
-            <span className="chip bg-white text-on-surface" title="Yearly fuel-cost gap between the cheapest and most expensive car">
+            <span className="chip bg-white text-on-surface" title="Yearly fuel-cost gap between the cheapest and most expensive car, using each car's fuel price">
               <Icon name="banknote" className="text-primary" /> {`Save $${fmt(saveYr)} / year`}
             </span>
           )}
@@ -80,10 +83,18 @@ function Verdict({ selected, km, price }: { selected: VehicleRecord[]; km: numbe
   )
 }
 
-export function CompareResults({ selected, km, price }: { selected: VehicleRecord[]; km: number | null; price: number | null }) {
+export function CompareResults({
+  selected,
+  km,
+  prices,
+}: {
+  selected: VehicleRecord[]
+  km: number | null
+  prices: FuelPriceInputs
+}) {
   const minCo2 = Math.min(...selected.map((r) => r.co2))
   const cost = (r: VehicleRecord) => {
-    const c = annualCost(r.comb, km, price)
+    const c = annualCost(r.comb, km, priceForFuel(prices, r.fuel))
     return c == null ? '—' : `$${fmt(c)}`
   }
   const specs: [string, (r: VehicleRecord) => string | number][] = [
@@ -104,7 +115,7 @@ export function CompareResults({ selected, km, price }: { selected: VehicleRecor
         style={{ minHeight: '140px' }}
       >
         <span className="eyebrow text-on-primary-container">Result</span>
-        <Verdict selected={selected} km={km} price={price} />
+        <Verdict selected={selected} km={km} prices={prices} />
       </section>
 
       <section id="chartSection" className="card">

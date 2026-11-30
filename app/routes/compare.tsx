@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { hashParam, toNumber } from '../lib/carvet'
 import { compareAddState } from '../lib/compare-state'
 import { loadCars } from '../lib/data'
+import { defaultFuelPriceInputs, gradesInCompare, type FuelPriceInputs } from '../lib/fuel-prices'
 import type { FuelCode } from '../lib/types'
 import { pageMeta } from '../lib/seo'
 import type { Route } from './+types/compare'
@@ -57,7 +58,7 @@ export default function Compare() {
   const [selectedVariantIndex, setSelectedVariantIndex] = useState('')
   const [selected, setSelected] = useState<CompareVehicle[]>([])
   const [km, setKm] = useState('20000')
-  const [price, setPrice] = useState('1.65')
+  const [prices, setPrices] = useState<FuelPriceInputs>(defaultFuelPriceInputs)
 
   useEffect(() => {
     const added = parseAddedVehicle(location.hash)
@@ -130,7 +131,6 @@ export default function Compare() {
   }
 
   const kmNum = toNumber(km)
-  const priceNum = toNumber(price)
 
   const cardsGridClass =
     selected.length <= 1
@@ -161,34 +161,36 @@ export default function Compare() {
         addDisabled={addState.disabled}
         addNote={addState.note}
         km={km}
-        price={price}
+        grades={gradesInCompare(selected.map((r) => r.fuel))}
+        prices={prices}
         onSelectGroup={handleSelectGroup}
         onSelectYear={handleSelectYear}
         onSelectVariant={setSelectedVariantIndex}
         onClear={handleClear}
         onAdd={add}
         onKm={setKm}
-        onPrice={setPrice}
+        onPrice={(fuel, v) => setPrices({ ...prices, [fuel]: v })}
       />
 
       <section id="cards" className={cardsGridClass}>
         <CarCards
           selected={selected}
           km={kmNum}
-          price={priceNum}
+          prices={prices}
           readyForQuickStart={Boolean(catalog && catalog.length > 0)}
           onRemove={(i) => setSelected(selected.filter((_, j) => j !== i))}
           onQuickStart={handleQuickStart}
         />
       </section>
 
-      {selected.length > 0 && <CompareResults selected={selected} km={kmNum} price={priceNum} />}
+      {selected.length > 0 && <CompareResults selected={selected} km={kmNum} prices={prices} />}
 
       <section className="rounded-xl bg-surface-container-low p-space-lg flex gap-3 font-body-sm text-body-sm text-on-surface-variant">
         <Icon name="info" className="text-xl text-primary" />
         <p>
           Official figures come from Natural Resources Canada fuel-consumption data (Open Government Licence – Canada).
-          Real-world results vary with driving style, load, weather and maintenance.
+          Real-world results vary with driving style, load, weather and maintenance. Fuel prices are editable estimates,
+          not live pump prices.
         </p>
       </section>
     </>
